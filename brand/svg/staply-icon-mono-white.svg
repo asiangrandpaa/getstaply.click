@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Staply icon">
+<title>Staply icon</title>
+<defs><mask id="mgap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#fff"/><path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z" fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round"/>
+</mask></defs>
+<path d="M150 560 L150 299 C150 274.7 169.7 255 194 255 L438 255 C476 255 486 325 528 325 L836 325 C860.3 325 880 344.7 880 369 L880 560 Z" fill="#FFFFFF" mask="url(#mgap)"/>
+<path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z" fill="#FFFFFF"/>
+</svg>

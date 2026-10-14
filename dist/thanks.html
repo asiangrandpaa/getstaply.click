@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thank you — Staply</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/app-mark.webp"><link rel="stylesheet" href="style.css">
+<style>
+.thanks{min-height:100vh;display:grid;place-items:center;padding:24px}
+.thanks-card{width:min(520px,100%);text-align:center;border-radius:28px;border:1px solid #dee8fc;background:linear-gradient(160deg,#eaf1ff 0%,#fff 60%);box-shadow:0 15px 60px #4b79cd14,inset 0 0 0 5px #fff;padding:44px 32px}
+.thanks-card img{margin:0 auto 22px;border-radius:18px}
+.thanks-card h1{font-size:clamp(34px,7vw,44px);letter-spacing:-2px;line-height:1.1}
+.thanks-card p{margin-top:14px;font-size:15px}
+.key{margin:26px 0 6px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.key code{font:600 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid #dbe5f7;border-radius:12px;padding:12px 14px;word-break:break-all;color:var(--ink)}
+.key button{border-radius:12px;padding:12px 16px;background:var(--blue);color:#fff;font-weight:600;font-size:14px}
+.steps{list-style:none;padding:0;margin:26px 0 0;text-align:left;display:grid;gap:10px;font-size:14px;color:#55606f}
+.steps b{color:var(--blue);margin-right:8px}
+.thanks-card .button{margin:30px auto 0;display:inline-flex}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="thanks">
+  <div class="thanks-card">
+    <img src="assets/app-mark.webp" width="76" height="76" alt="Staply app icon">
+    <div id="ok">
+      <h1>You’re all set.</h1>
+      <p>Thanks for buying Staply. Your license key and download link are on their way to <b id="email">your email</b>.</p>
+      <div class="key" id="key-row" hidden><code id="key"></code><button type="button" id="copy">Copy</button></div>
+      <ol class="steps">
+        <li><b>01</b>Open the email from Dodo Payments and download Staply.</li>
+        <li><b>02</b>Open the .dmg and drag Staply to Applications.</li>
+        <li><b>03</b>Open Staply and paste your license key.</li>
+      </ol>
+      <p style="font-size:13px">Can’t find the email? Check spam, or get a fresh download link from the Dodo Payments customer portal.</p>
+    </div>
+    <div id="failed" hidden>
+      <h1>Payment didn’t go through.</h1>
+      <p>You haven’t been charged. You can try again with another card or payment method.</p>
+    </div>
+    <a class="button blue" href="/">Back to Staply</a>
+  </div>
+</main>
+<script>
+const q = new URLSearchParams(location.search);
+const status = q.get('status');
+if (status && status !== 'succeeded') { document.getElementById('ok').hidden = true; document.getElementById('failed').hidden = false; }
+if (q.get('email')) document.getElementById('email').textContent = q.get('email');
+const key = (q.get('license_key') || '').split(',')[0];
+if (key) {
+  document.getElementById('key').textContent = key;
+  document.getElementById('key-row').hidden = false;
+  document.getElementById('copy').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(key); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Select & copy'; }
+  });
+}
+// Keep the key out of the address bar and browser history once it's shown.
+if (q.has('license_key')) history.replaceState(null, '', location.pathname);
+</script>
+</body>
+</html>

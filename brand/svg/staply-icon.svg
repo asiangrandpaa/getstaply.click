@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Staply icon">
+<title>Staply icon</title>
+<defs>
+  <linearGradient id="sback" x1="0" y1="255" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#3F86FF"/><stop offset=".45" stop-color="#2470F6"/><stop offset="1" stop-color="#1A5EEC"/>
+  </linearGradient>
+  <linearGradient id="sbackRim" x1="0" y1="255" x2="0" y2="372" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="sfront" x1="0" y1="408" x2="0" y2="806" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#B9D0FF"/><stop offset=".5" stop-color="#97B8FD"/><stop offset="1" stop-color="#A7C3FF"/>
+  </linearGradient>
+  <radialGradient id="sglow" cx="512" cy="612" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 612) scale(420 260) translate(-512 -612)">
+    <stop offset="0" stop-color="#4A84F5" stop-opacity=".62"/><stop offset=".55" stop-color="#5B8FF7" stop-opacity=".32"/><stop offset="1" stop-color="#6A98F8" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ssheen" x1="126" y1="408" x2="560" y2="806" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="srim" x1="0" y1="408" x2="0" y2="806" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/>
+  </linearGradient>
+  <filter id="ssoft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="16"/></filter>
+  <filter id="slift" x="-10%" y="-10%" width="120%" height="130%">
+    <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0B3FBF" flood-opacity=".28"/>
+  </filter>
+  <clipPath id="sfrontClip"><path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z"/></clipPath>
+</defs><ellipse cx="512" cy="826" rx="330" ry="20" fill="#2253D6" opacity=".30" filter="url(#ssoft)"/>
+<path d="M150 560 L150 299 C150 274.7 169.7 255 194 255 L438 255 C476 255 486 325 528 325 L836 325 C860.3 325 880 344.7 880 369 L880 560 Z" fill="url(#sback)"/>
+<path d="M150 560 L150 299 C150 274.7 169.7 255 194 255 L438 255 C476 255 486 325 528 325 L836 325 C860.3 325 880 344.7 880 369 L880 560 Z" fill="none" stroke="url(#sbackRim)" stroke-width="5"/>
+<g filter="url(#slift)"><path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z" fill="url(#sfront)"/></g>
+<g clip-path="url(#sfrontClip)">
+  <rect x="100" y="400" width="830" height="420" fill="url(#sglow)"/>
+  <rect x="100" y="400" width="830" height="420" fill="url(#ssheen)"/>
+</g>
+<path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z" fill="none" stroke="url(#srim)" stroke-width="5"/>
+<path d="M129.0 453.9 C127.3 428.6 146.6 408.0 172.0 408.0 L852.0 408.0 C877.4 408.0 896.7 428.6 895.0 453.9 L875.0 760.1 C873.3 785.4 851.4 806.0 826.0 806.0 L198.0 806.0 C172.6 806.0 150.7 785.4 149.0 760.1Z" fill="none" stroke="#7FA3F2" stroke-opacity=".55" stroke-width="1.5"/>
+</svg>

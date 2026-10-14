@@ -1,6 +1,6 @@
 # getstaply.click
 
-Launch website for **Staply**, Chaitanya's native Mac file organizer (₹999 one-time). Domain: getstaply.click. Buildless static site: plain HTML, CSS and JavaScript in `dist/`. No framework, no package install, no build step.
+Launch website for **Staply**, Chaitanya's native Mac file organizer (one-time: ₹999 in India, $19 elsewhere, both + tax). Domain: getstaply.click. Buildless static site: plain HTML, CSS and JavaScript in `dist/`. No framework, no package install, no build step.
 
 ## Run
 - `python3 -m http.server 4317 --directory dist --bind 127.0.0.1` → http://127.0.0.1:4317 (also in `.claude/launch.json`).
@@ -11,7 +11,9 @@ Launch website for **Staply**, Chaitanya's native Mac file organizer (₹999 one
 - `dist/demo.css` — the interactive app window. Everything is prefixed `sx-`; light and dark (`#app-demo.dark`) tokens at the top.
 - `dist/app.js` — the demo engine (top half) and page behaviors (bottom half, after "Marketing page").
 - `dist/tour.js` — timing for the automatic natural-search walkthrough. `dist/search-engine.js` — the sample natural-English search parser.
-- `dist/config.js` — release URLs (`checkoutUrl`, `downloadUrl`, `ready`). Keep `ready: false` until checkout, licensing and a signed/notarized installer exist.
+- `dist/config.js` — prices and the Dodo checkout links (`checkoutUrl` live, `testCheckoutUrl` test mode, `ready`). Keep `ready: false` until the live product, a live-mode app build and a signed/notarized installer exist. `?checkout=test` on the page URL uses the test checkout without changing what visitors see.
+- `dist/thanks.html` — Dodo's post-payment redirect (`/thanks`); shows the license key from the redirect query and the next steps.
+- Selling: Dodo product `pdt_0Npjc5Su6yCCG3kLABupp` (test mode) with a License Key entitlement (2 Macs, no expiry) and a Digital Files entitlement (the .dmg). The download link is only emailed with the key; the site never offers a public download. Prices are tax-exclusive; JS shows ₹ to visitors in the India time zone, $ to everyone else.
 - `dist/assets/` — fonts (DM Sans, Manrope, OFL), app mark and artwork. `artwork/` holds the high-res originals.
 
 ## Rules
