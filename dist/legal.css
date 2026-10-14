@@ -1,0 +1,18 @@
+/* Shared layout for the Terms, Privacy and Refund pages. Fonts and colour tokens come from style.css. */
+.legal{width:min(760px,calc(100% - 32px));margin:0 auto;padding:40px 0 80px}
+.legal-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:56px}
+.legal-top .wordmark img{border-radius:10px}
+.legal-top nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:#55606f}
+.legal-top nav a[aria-current]{color:var(--blue);font-weight:600}
+.legal h1{font-size:clamp(36px,6vw,52px);letter-spacing:-2px;line-height:1.1}
+.legal .updated{margin-top:12px;font-size:14px;color:#8c99ae}
+.legal .lead{margin-top:26px;font-size:17px;color:#3c4656}
+.legal h2{font-size:22px;letter-spacing:-.6px;line-height:1.3;margin-top:44px}
+.legal p,.legal li{font-size:15px;line-height:1.75;color:#55606f}
+.legal p{margin-top:12px}
+.legal ul{margin:12px 0 0;padding-left:22px;display:grid;gap:6px}
+.legal a:not(.wordmark){color:var(--blue)}
+.legal .callout{margin-top:28px;border:1px solid #dee8fc;border-radius:18px;background:linear-gradient(160deg,#eaf1ff 0%,#fff 70%);padding:20px 22px}
+.legal .callout p{margin:0;color:#3c4656}
+.legal footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:#8c99ae;display:flex;gap:18px;flex-wrap:wrap}
+@media (max-width:600px){.legal-top{flex-direction:column;align-items:flex-start;margin-bottom:40px}}
