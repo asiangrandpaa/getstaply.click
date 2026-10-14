@@ -1,0 +1,20 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Staply</title>
+        <item>
+            <title>1.0.1</title>
+            <pubDate>Wed, 14 Oct 2026 23:24:21 +0530</pubDate>
+            <link>https://getstaply.click</link>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<ul>
+<li>Test update to check that Sparkle updates install correctly.</li>
+</ul>
+]]></description>
+            <enclosure url="https://getstaply.click/updates/test/Staply-1.0.1.zip" length="4958451" type="application/octet-stream" sparkle:edSignature="6MRgA1KmJbwZRQ3lhebuvA5GMs5qwgXcwWsbDzpn9C24xQHp17JWnhnnIgEA2X/dC+AK4M9FlssLcCWnFoSmAA=="/>
+        </item>
+    </channel>
+</rss>
