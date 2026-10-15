@@ -18,7 +18,7 @@
     if(origin){source=origin[1];chips.push('From '+({gmail:'Gmail',figma:'Figma',browser:'Your browser',canva:'Canva',chatgpt:'ChatGPT'}[source]));q=q.replace(origin[0],'');}
     q=q.replace(/\b(?:show me|find me|find|show|all|my|files|with|containing|named)\b/g,'').replace(/[“”"']/g,'').replace(/\s+/g,' ').trim();
     if(q)chips.push((screenshot?'Text: ':'Contains: ')+q);
-    return {chips,found:files.filter(f=>(!kind||f.kind===kind)&&(!screenshot||f.screenshot)&&(min===null||f.size>min)&&(max===null||f.size<max)&&(!source||f.source===source)&&(!start||new Date(f.date)>=start)&&(!end||new Date(f.date)<end)&&(!q||(f.name+' '+(f.text||'')).toLowerCase().includes(q)))};
+    return {chips,found:files.filter(f=>(!kind||f.kind===kind)&&(!screenshot||f.screenshot)&&(min===null||f.size>min)&&(max===null||f.size<max)&&(!source||f.source===source)&&(!start||new Date(f.date)>=start)&&(!end||new Date(f.date)<end)&&(!q||(f.name+' '+(f.tags||[]).join(' ')+' '+(f.text||'')).toLowerCase().includes(q)))};
   }
   root.StaplySearch={queryFiles};
 })(typeof module==='object'?module.exports:window);

@@ -20,7 +20,7 @@ Launch website for **Staply**, Chaitanya's native Mac file organizer (one-time: 
 - `dist/assets/` — fonts (DM Sans, Manrope, OFL), app mark and artwork. `artwork/` holds the high-res originals.
 
 ## Rules
-- **The demo window must match the native Mac app exactly** (the SwiftUI source is in `~/Documents/Codex/2026-10-13/i-want-x20/outputs/Staply/Sources/Staply/`: ContentView, WorkspaceViews, PreviewViews, AppStore). Same sidebar sections and order, same labels, buttons, menus, sheets and shortcuts. Don't invent features the app doesn't have.
+- **The demo window must match the native Mac app exactly** (the SwiftUI source is in `~/Documents/Codex/2026-10-13/i-want-x20/outputs/Staply/Sources/Staply/`: ContentView, WorkspaceViews, PreviewViews, AppStore, FinderViews, FinderFeatures, and StaplyApp for menu shortcuts). Same sidebar sections and order, same labels, buttons, menus, sheets and shortcuts. Don't invent features the app doesn't have.
 - The demo only uses sample files; it never reads or changes a visitor's files. Trash in the demo is reversible (Undo).
 - Staply blue is `#3D6EF0`. Glassmorphism: translucent white, gradient light edges, soft blue-tinted shadows. Keep text high-contrast.
 - Don't invent prices, reviews, customer counts or notarization claims. Staply is not notarized; never imply it is.

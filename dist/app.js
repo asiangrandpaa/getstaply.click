@@ -65,7 +65,13 @@ prev:'<path fill="currentColor" stroke="none" d="M18 6v12l-9-6Z"/><path d="M7 6v
 next:'<path fill="currentColor" stroke="none" d="M6 6v12l9-6Z"/><path d="M17 6v12" stroke-width="2"/>',
 external:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 14 16 8M11 8h5v5"/>',
 tag:'<path d="M3 12V4h8l10 10-8 8Z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
-savedSearch:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M10.5 7.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>'
+savedSearch:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M10.5 7.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>',
+folderPlus:'<path d="M3 6V4h6l3 3h9v14H3Zm0 4h18M12 13v5m-2.5-2.5h5"/>',
+columns:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 4v16"/>',
+eject:'<path d="M12 5 5 13h14ZM5 18h14"/>',
+network:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+intDrive:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M17 16.5h.01"/>',
+extDrive:'<rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M8 9V5h8v4M8 16.5h.01"/>'
 };
 function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.file}</svg>`;}
 function hydrateIcons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));}
@@ -120,13 +126,40 @@ const files=[
 {id:28,name:'Summer reel.mov',kind:'video',size:486,source:'browser',folder:'Movies',design:'water',title:'SUMMER\nREEL',date:ago(300),duration:'2:05',dims:'3840 × 2160'},
 {id:29,name:'Old brochure.pdf',kind:'document',size:3.4,source:'browser',folder:'Downloads',title:'Spring\ncatalogue',text:'Spring catalogue.',date:ago(140),pages:8}
 ];
-files.forEach(f=>{f.created=new Date(f.date.getTime()-DAY*2);});
+/* Sample files on a connected drive. Browsing a device never adds it to the library. */
+files.push(
+{id:30,name:'Shoot selects.mov',kind:'video',size:640,source:null,folder:'Studio Drive',design:'night',title:'SHOOT\nSELECTS',date:ago(12),duration:'3:20',dims:'3840 × 2160'},
+{id:31,name:'Portfolio 2026.pdf',kind:'document',size:22,source:null,folder:'Studio Drive',title:'Portfolio\n2026',text:'Portfolio 2026. Selected work.',date:ago(20),pages:24},
+{id:32,name:'Summer shoot.zip',kind:'archive',size:2400,source:null,folder:'Studio Drive/Archive 2025',date:ago(160)});
+/* Finder tags (FinderTag) and a few tagged samples. */
+const FINDER_TAGS=[['Red','#ff3b30'],['Orange','#ff9500'],['Yellow','#ffcc00'],['Green','#34c759'],['Blue','#007aff'],['Purple','#af52de'],['Gray','#8e8e93']];
+const tagColor=t=>(FINDER_TAGS.find(x=>x[0]===t)||[0,'var(--ink3)'])[1];
+const SAMPLE_TAGS={2:['Red'],15:['Red'],14:['Red','Blue'],4:['Orange','Work'],23:['Work'],11:['Green'],10:['Blue'],7:['Purple'],31:['Blue']};
+let nextId=100;
+files.forEach(f=>{f.created=new Date(f.date.getTime()-DAY*2);f.tags=SAMPLE_TAGS[f.id]||[];if(!f.folder.startsWith('Studio Drive'))f.folder='CHAI/'+f.folder;});
 const byId=id=>files.find(f=>f.id===id);
 const FOLDERS=['Desktop','Documents','Downloads','Pictures','Movies','Music'];
+/* Folder paths: "CHAI/Documents/…" lives in your home folder; devices are roots of their own. */
+const DEVICES=[{name:'Macintosh HD',ejectable:false,mounted:true,i:'intDrive'},{name:'Studio Drive',ejectable:true,mounted:true,i:'extDrive'}];
+const rootOf=p=>p.split('/')[0];
+const parentOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):null;
+const baseName=p=>p.slice(p.lastIndexOf('/')+1);
+const chainOf=p=>p.split('/').map((_,i,a)=>a.slice(0,i+1).join('/'));
+const volumeOf=p=>rootOf(p)==='CHAI'?'Macintosh HD':rootOf(p);
+const mounted=p=>rootOf(p)==='CHAI'||!!DEVICES.find(d=>d.name===rootOf(p)&&d.mounted);
+const displayPath=p=>{const r=rootOf(p),rest=p.slice(r.length);return r==='CHAI'?'~/CHAI'+rest:r==='Macintosh HD'?(rest||'/'):'/Volumes/'+p;};
+const joinPath=(dir,name)=>dir.endsWith('/')?dir+name:dir+'/'+name;
+const dirs=[...FOLDERS.map(n=>({path:'CHAI/'+n})),...['Applications','Library','System','Users'].map(n=>({path:'Macintosh HD/'+n,system:true})),{path:'Studio Drive/Archive 2025'}];
+dirs.forEach(d=>{d.tags=[];d.created=ago(400);});
 const KINDS=[['image','Images','image','#a35bd6'],['video','Videos','video','#2f7cf6'],['document','Documents','file','#25a7bd'],['music','Music','music','#ef4a78'],['archive','Archives','archive','#f08c1c'],['app','Apps','app','#5a57d8']];
 const kindTitle={image:'Images',video:'Videos',music:'Music',document:'Documents',archive:'Archives',app:'Apps',folder:'Folder'};
 const ext=f=>f.name.includes('.')?f.name.split('.').pop().toLowerCase():'';
-const pathOf=f=>f.isDir?'~/CHAI':`~/CHAI/${f.folder}`;
+const parentPath=f=>f.isDir?parentOf(f.path):f.folder;
+const pathOf=f=>displayPath(parentPath(f));
+const fullPath=f=>f.isDir?displayPath(f.path):joinPath(pathOf(f),f.name);
+/* Kind and default app, as Get Info shows them (localizedTypeDescription, urlForApplication). */
+const TYPE_INFO={png:['PNG image',['Preview','Photos','Safari']],pdf:['PDF document',['Preview','Safari']],mp4:['MPEG-4 movie',['QuickTime Player','Photos']],mov:['QuickTime movie',['QuickTime Player','Photos']],wav:['Waveform audio',['Music','QuickTime Player']],zip:['ZIP archive',['Archive Utility']],csv:['comma-separated values',['Numbers','TextEdit']],dmg:['Disk Image',['DiskImageMounter']],pkg:['Installer package',['Installer']],app:['Application',[]]};
+const appsFor=f=>(TYPE_INFO[ext(f)]||[0,[]])[1];
 const supportsText=f=>f.kind==='image'||f.kind==='document';
 
 /* ---------- Native sidebar sections ---------- */
@@ -138,25 +171,43 @@ const SORTS={newest:'Date modified',name:'Name',size:'Size',kind:'Kind'};
 
 /* ---------- State (AppStore) ---------- */
 const S={
- section:'home',folder:null,collection:null,source:null,query:'',
- selection:new Set(),anchor:null,grid:true,thumb:156,sort:'newest',inspector:false,sidebar:innerWidth>640,dark:false,
- favorites:new Set([1,8]),trashed:new Set(),undo:[],
+ section:'home',folder:null,collection:null,source:null,query:'',tag:null,
+ selection:new Set(),anchor:null,view:'grid',thumb:156,sort:'newest',inspector:false,sidebar:innerWidth>640,dark:false,
+ favorites:new Set([1,8]),trashed:new Set(),undoStack:[],redoStack:[],clip:[],
+ tabs:[{id:1}],tab:1,
  collections:[{id:'c1',name:'Brand refresh',ids:new Set([2,1,5,15])},{id:'c2',name:'Weekend escapes',ids:new Set([10,11,3])}],
- saved:[],locations:['CHAI',...FOLDERS],
+ saved:[],locations:['CHAI',...FOLDERS.map(n=>'CHAI/'+n)],
  activity:[],dupScanned:false,dupScanning:false,dupSimilar:false,includeSimilar:false,keepers:{},
  status:'Preview workspace · sample files · add your folder to begin',busy:false,player:null,playing:false,typing:false
 };
-const hist={back:[],fwd:[]};
-const live=()=>files.filter(f=>!S.trashed.has(f.id));
-const isLive=f=>f&&!S.trashed.has(f.id);
+let hist={back:[],fwd:[]};
+const inTrashedDir=p=>dirs.some(d=>d.trashed&&(p===d.path||p.startsWith(d.path+'/')));
+const present=f=>!S.trashed.has(f.id)&&!inTrashedDir(f.folder)&&mounted(f.folder);
+/* The library is your home folder's files; devices are browsed, never scanned. */
+const live=()=>files.filter(f=>rootOf(f.folder)==='CHAI'&&present(f));
+const isLive=f=>!!f&&rootOf(f.folder)==='CHAI'&&present(f);
+const liveDirs=()=>dirs.filter(d=>!inTrashedDir(d.path)&&mounted(d.path));
 function log(title,detail,i){S.activity.unshift({title,detail,i,at:Date.now()});if(S.activity.length>60)S.activity.pop();}
 log('Collection created','Brand refresh','layers');S.activity[0].at=Date.now()-DAY*2;
 log('Collection created','Weekend escapes','layers');S.activity[0].at=Date.now()-DAY;
 log('Library refreshed',`${files.length} files across 7 folders`,'refresh');S.activity[0].at=Date.now()-6e5;
 
-function folderItems(name){
- if(name==='CHAI')return FOLDERS.map(n=>({id:'dir:'+n,name:n,isDir:true,kind:'folder',size:0,date:live().filter(f=>f.folder===n).reduce((d,f)=>f.date>d?f.date:d,new Date(0)),count:live().filter(f=>f.folder===n).length}));
- return live().filter(f=>f.folder===name);
+function dirItem(d){
+ const kids=folderItems(d.path),newest=kids.reduce((n,f)=>f.date>n?f.date:n,new Date(0));
+ return {id:'dir:'+d.path,name:baseName(d.path),path:d.path,isDir:true,kind:'folder',size:0,date:newest>d.created?newest:d.created,created:d.created,count:kids.length,tags:d.tags,dir:d,user:!!d.user};
+}
+function folderItems(path){
+ return [...liveDirs().filter(d=>parentOf(d.path)===path).map(dirItem),...files.filter(f=>f.folder===path&&present(f))];
+}
+const dirByPath=p=>{const d=liveDirs().find(x=>x.path===p);return d?dirItem(d):null;};
+const itemById=id=>typeof id==='string'&&id.startsWith('dir:')?dirByPath(id.slice(4)):byId(id);
+const dirSize=p=>files.filter(f=>present(f)&&(f.folder===p||f.folder.startsWith(p+'/'))).reduce((n,f)=>n+f.size,0);
+const itemSize=f=>f.isDir?dirSize(f.path):f.size;
+/* Tags in use, Finder's colours first (allTags). */
+function allTags(){
+ const used=new Set([...live(),...liveDirs(),...(S.folder?folderItems(S.folder):[])].flatMap(f=>f.tags||[]));
+ const std=FINDER_TAGS.map(t=>t[0]).filter(t=>used.has(t));
+ return [...std,...[...used].filter(t=>!std.includes(t)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))];
 }
 function sortFiles(list){
  const s=S.sort;return list.sort((a,b)=>{
@@ -176,6 +227,7 @@ function visibleFiles(){
  const kind=SECTIONS[S.section]?.[2];
  base=base.filter(f=>{
   if(S.source&&f.source!==S.source)return false;
+  if(S.tag&&!(f.tags||[]).includes(S.tag))return false;
   if(q||S.folder)return true;
   if(S.section==='favorites'&&!S.favorites.has(f.id))return false;
   if(col&&!col.ids.has(f.id))return false;
@@ -201,7 +253,7 @@ function cleanupGroups(){
  const L=live(),old=(f,d)=>ageDays(f)>d;
  const installers=L.filter(f=>f.installer&&old(f,30)),screenshots=L.filter(f=>f.screenshot&&old(f,60)),videos=L.filter(f=>f.kind==='video'&&f.size>=100&&old(f,180));
  const ex=new Set([...installers,...screenshots,...videos].map(f=>f.id));
- const downloads=L.filter(f=>f.folder==='Downloads'&&old(f,90)&&!ex.has(f.id)&&f.kind!=='app');
+ const downloads=L.filter(f=>f.folder==='CHAI/Downloads'&&old(f,90)&&!ex.has(f.id)&&f.kind!=='app');
  return [
   {id:'installers',title:'Old installers',subtitle:'DMG and PKG files unchanged for 30 days',i:'box',files:installers},
   {id:'downloads',title:'Forgotten downloads',subtitle:'Downloads unchanged for 90 days',i:'downCircle',files:downloads},
@@ -219,22 +271,42 @@ function thumb(f){
  if(f.kind==='app')return `<div class="sx-th sx-th-icon app"><img src="assets/app-mark.webp" alt=""></div>`;
  return `<div class="sx-th sx-th-icon ${f.kind}">${icon(f.installer?'box':f.kind)}</div>`;
 }
+/* TagDots: up to three Finder tag colours. */
+const tagDots=tags=>tags&&tags.length?`<span class="sx-tagdots" role="img" aria-label="Tags: ${esc(tags.join(', '))}">${tags.slice(0,3).map(t=>`<i style="--t:${tagColor(t)}"></i>`).join('')}</span>`:'';
+/* Items you can drag: files, and folders you made. Folders (and devices) take drops. */
+const canDrag=f=>!f.isDir||f.user;
+const dragAttrs=f=>`${canDrag(f)?' draggable="true"':''}${f.isDir&&rootOf(f.path)!=='Macintosh HD'?` data-drop="${esc(f.path)}"`:''}`;
 function tile(f,i=0,extra=''){
  const sel=S.selection.has(f.id),canCopy=!f.isDir&&(f.kind==='image'||ext(f)==='pdf');
- return `<div class="sx-tile${sel?' selected':''}" data-file="${f.id}" role="option" aria-selected="${sel}" aria-label="${esc(f.name)}, ${f.isDir?'Folder':kindTitle[f.kind]}, ${f.isDir?'Folder':fmtSize(f.size)}" title="${esc(f.name)}" style="--i:${i}">
+ return `<div class="sx-tile${sel?' selected':''}" data-file="${esc(f.id)}"${dragAttrs(f)} role="option" aria-selected="${sel}" aria-label="${esc(f.name)}, ${f.isDir?'Folder':kindTitle[f.kind]}, ${f.isDir?'Folder':fmtSize(f.size)}" title="${esc(f.name)}" style="--i:${i}">
   <div class="sx-tile-media">${thumb(f)}${canCopy?`<button class="sx-copytext" data-act="copy-text-one" data-id="${f.id}" tabindex="-1">${icon('textscan')}Copy text</button>`:''}</div>
   <div class="sx-tile-name">${esc(f.name)}</div>
-  <div class="sx-tile-meta">${f.isDir?`Folder · ${plural(f.count,'item')}`:`${fmtSize(f.size)} · ${fmtDate(f.date)}`}</div>${extra}</div>`;
+  <div class="sx-tile-meta"><span>${f.isDir?`Folder · ${plural(f.count,'item')}`:`${fmtSize(f.size)} · ${fmtDate(f.date)}`}</span>${tagDots(f.tags)}</div>${extra}</div>`;
 }
 function row(f){
  const sel=S.selection.has(f.id);
- return `<div class="sx-row${sel?' selected':''}" data-file="${f.id}" role="option" aria-selected="${sel}" aria-label="${esc(f.name)}"><span class="sx-row-th">${thumb(f)}</span><span class="sx-row-name"><b>${esc(f.name)}</b>${f.source?`<small>${sourceNames[f.source]}</small>`:''}</span><span class="sx-c-kind">${f.isDir?'Folder':kindTitle[f.kind]}</span><span class="sx-c-date">${fmtDate(f.date)}</span><span class="sx-c-size">${f.isDir?'Folder':fmtSize(f.size)}</span></div>`;
+ return `<div class="sx-row${sel?' selected':''}" data-file="${esc(f.id)}"${dragAttrs(f)} role="option" aria-selected="${sel}" aria-label="${esc(f.name)}"><span class="sx-row-th">${thumb(f)}</span><span class="sx-row-name"><span><b>${esc(f.name)}</b>${f.source?`<small>${sourceNames[f.source]}</small>`:''}</span>${tagDots(f.tags)}</span><span class="sx-c-kind">${f.isDir?'Folder':kindTitle[f.kind]}</span><span class="sx-c-date">${fmtDate(f.date)}</span><span class="sx-c-size">${f.isDir?'Folder':fmtSize(f.size)}</span></div>`;
 }
+const columnsActive=()=>S.view==='columns'&&!!S.folder&&!S.query.trim();
 function collectionView(list){
+ if(columnsActive())return columnBrowser(list);
  if(!list.length)return emptyLibrary();
- if(S.grid)return `<div class="sx-grid sx-files" role="listbox" aria-multiselectable="true" aria-label="Files" style="--tile:${S.thumb}px">${list.map((f,i)=>tile(f,i)).join('')}</div>`;
+ if(S.view==='grid')return `<div class="sx-grid sx-files" role="listbox" aria-multiselectable="true" aria-label="Files" style="--tile:${S.thumb}px">${list.map((f,i)=>tile(f,i)).join('')}</div>`;
  return `<div class="sx-list" role="listbox" aria-multiselectable="true" aria-label="Files"><div class="sx-list-head"><span>NAME</span><span>KIND</span><span>MODIFIED</span><span>SIZE</span></div>${list.map(row).join('')}</div>`;
 }
+/* Column view (ColumnBrowser): ancestor columns with the path highlighted, the open folder, then a preview. */
+function colRow(f,highlighted,colPath){
+ const sel=highlighted||(!colPath&&S.selection.has(f.id));
+ return `<div class="sx-colrow${sel?' selected':''}${highlighted?' hl':''}" data-file="${esc(f.id)}"${colPath?` data-col="${esc(colPath)}"`:''}${dragAttrs(f)} role="option" aria-selected="${sel}" aria-label="${esc(f.name)}, ${f.isDir?'Folder':kindTitle[f.kind]}" title="${esc(f.name)}"><span class="sx-colrow-i">${thumb(f)}</span><span class="sx-colrow-name">${esc(f.name)}</span>${tagDots(f.tags)}${f.isDir?icon('chevR'):''}</div>`;
+}
+function columnBrowser(list){
+ const chain=chainOf(S.folder),sel=selectedFiles(),f=sel.length===1&&!sel[0].isDir?sel[0]:null;
+ const byName=items=>items.sort((a,b)=>!!a.isDir!==!!b.isDir?(a.isDir?-1:1):a.name.localeCompare(b.name,undefined,{numeric:true}));
+ return `<div class="sx-columns" data-region="columns">${chain.slice(0,-1).map((p,i)=>`<div class="sx-col" role="listbox" aria-label="${esc(baseName(p))}">${byName(folderItems(p)).map(x=>colRow(x,x.isDir&&x.path===chain[i+1],p)).join('')}</div>`).join('')}
+ <div class="sx-col active" role="listbox" aria-multiselectable="true" aria-label="${esc(baseName(S.folder))}">${list.map(x=>colRow(x,false,null)).join('')||'<p class="sx-col-empty">Empty folder</p>'}</div>
+ ${f?`<div class="sx-col preview"><button class="sx-colprev-th" data-act="preview" data-id="${f.id}" aria-label="Preview ${esc(f.name)}">${thumb(f)}</button><b>${esc(f.name)}</b><small>${kindTitle[f.kind]} · ${fmtSize(f.size)}</small><small class="faint">Modified ${fmtDateTime(f.date)}</small>${f.tags.length?`<span class="sx-colprev-tags">${tagDots(f.tags)}<small>${esc(f.tags.join(', '))}</small></span>`:''}<button class="sx-btn small" data-act="get-info" data-id="${f.id}">Get Info</button></div>`:''}</div>`;
+}
+function scrollColumns(){const c=$('#sx-content .sx-columns');if(c)c.scrollLeft=c.scrollWidth;}
 function emptyLibrary(){
  const q=S.query.trim();
  return `<div class="sx-empty"><span class="sx-empty-i">${icon(q?'search':'folder')}</span><h4>${q?'Nothing here just yet.':'A little room for your stuff.'}</h4><p>${q?'Try a different name, type, date or source.':S.folder?'This folder is empty. Use Back or the path above to return.':'Nothing in this view yet.'}</p>${q?'<button class="sx-btn" data-act="clear-search">Clear search</button>':''}</div>`;
@@ -251,12 +323,13 @@ function libraryContent(title,subtitle){
    ${chips.length?`<div class="sx-chips">${icon('sparkle')}${chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
    <div class="sx-controls" data-region="controls">${controls()}</div>
   </div>
-  <div class="sx-lib-body${S.typing?' typing':''}">${collectionView(list)}</div></div>`;
+  <div class="sx-lib-body${S.typing?' typing':''}${columnsActive()?' cols':''}"${S.folder&&!q?` data-drop="${esc(S.folder)}" data-bg="1"`:''}>${collectionView(list)}</div></div>`;
 }
+const VIEWS=[['grid','grid','Grid view ⌘1'],['list','list','List view ⌘2'],['columns','columns','Columns view ⌘3']];
 function controls(){
  const sel=S.selection.size;
- return `<div class="sx-seg" role="group" aria-label="View"><button class="${S.grid?'on':''}" data-act="grid" aria-pressed="${S.grid}" aria-label="Grid view" title="Grid view ⌘1">${icon('grid')}</button><button class="${S.grid?'':'on'}" data-act="list" aria-pressed="${!S.grid}" aria-label="List view" title="List view ⌘2">${icon('list')}</button></div>
-  ${S.grid?`<input class="sx-slider" type="range" min="115" max="240" value="${S.thumb}" aria-label="Thumbnail size" title="Thumbnail size">`:''}
+ return `<div class="sx-seg" role="group" aria-label="View">${VIEWS.map(([v,i,t])=>`<button class="${S.view===v?'on':''}" data-act="view" data-view="${v}" aria-pressed="${S.view===v}" aria-label="${t.replace(/ ⌘\d/,'')}" title="${t}">${icon(i)}</button>`).join('')}</div>
+  ${S.view==='grid'?`<input class="sx-slider" type="range" min="115" max="240" value="${S.thumb}" aria-label="Thumbnail size" title="Thumbnail size">`:''}
   ${sel?`<button class="sx-menu-btn accent" data-act="selection-menu">${sel} selected ${icon('chevD')}</button>`:''}
   <span class="sx-spacer"></span>
   <button class="sx-menu-btn plain" data-act="source-menu">${S.source?sourceNames[S.source]:'All sources'} ${icon('chevD')}</button>
@@ -316,8 +389,9 @@ function activityContent(){
 function mainHTML(){
  const q=S.query.trim();
  if(q){const n=visibleFiles().length;return libraryContent('Found in your space',`${n} ${n===1?'match':'matches'} for “${S.query}”`);}
- if(S.folder){const n=visibleFiles().length;return libraryContent(S.folder,`${plural(n,'item')} · Double-click a folder to open it`);}
+ if(S.folder){const n=visibleFiles().length;return libraryContent(baseName(S.folder),`${plural(n,'item')} · Double-click a folder to open it · Drop files here to move them in`);}
  if(S.collection){const c=S.collections.find(x=>x.id===S.collection);if(c)return libraryContent(c.name,`Collection · ${plural(visibleFiles().length,'file')} · originals stay in place`);}
+ if(S.tag){const n=visibleFiles().length;return libraryContent(`Tagged “${S.tag}”`,`${plural(n,'file')} with this tag`);}
  switch(S.section){
   case 'home':return homeContent();
   case 'collections':return collectionsContent();
@@ -332,39 +406,59 @@ function mainHTML(){
 /* ---------- Window chrome ---------- */
 const root=$('#app-demo'),body=$('#sx-body');
 function sideItem(key){
- const [t,i,kind]=SECTIONS[key],sel=S.section===key&&!S.folder&&!S.query.trim()&&!S.collection;
+ const [t,i,kind]=SECTIONS[key],sel=S.section===key&&!S.folder&&!S.query.trim()&&!S.collection&&!S.tag;
  const count=kind?live().filter(f=>f.kind===kind).length:null;
  return `<button class="sx-side${sel?' selected':''}" data-act="nav" data-section="${key}" aria-current="${sel?'page':'false'}">${icon(i)}<span>${t}</span>${count!==null?`<em>${count}</em>`:''}<i class="sx-side-dot"></i></button>`;
 }
 function sidebarHTML(){
- const L=live();
+ const L=live(),tags=allTags();
  return `<div class="sx-brand"><img src="assets/app-mark.webp" width="44" height="44" alt=""><div><b>Staply</b><small>A clearer space.</small></div></div>
  <nav class="sx-side-scroll" aria-label="Staply sidebar">
   ${['home','recents','favorites','collections'].map(sideItem).join('')}
   <div class="sx-side-label">LIBRARY</div>${['images','videos','music','documents','archives','apps'].map(sideItem).join('')}
   <div class="sx-side-label">SMART TOOLS</div>${['screenshots','largeFiles','sources','duplicates','cleanup','activity'].map(sideItem).join('')}
   ${S.saved.length?`<div class="sx-side-label">SAVED SEARCHES</div>${S.saved.map(s=>`<button class="sx-side${S.query===s.query?' selected':''}" data-act="run-saved" data-id="${s.id}" data-saved="${s.id}">${icon('savedSearch')}<span>${esc(s.name)}</span><i class="sx-side-dot"></i></button>`).join('')}`:''}
+  ${tags.length?`<div class="sx-side-label">TAGS</div>${tags.map(t=>`<button class="sx-side tagrow${S.tag===t&&!S.folder&&!S.query.trim()?' selected':''}" data-act="show-tag" data-tag="${esc(t)}"><i class="sx-tagdot" style="--t:${tagColor(t)}"></i><span>${esc(t)}</span></button>`).join('')}`:''}
   <div class="sx-side-label with-add">LOCATIONS<button data-act="add-folder" aria-label="Add folder" title="Add folder">${icon('plus')}</button></div>
-  ${S.locations.map(n=>{const sel=S.folder===n||(n==='CHAI'&&S.folder==='CHAI');return `<button class="sx-side loc${sel?' selected':''}" data-act="open-location" data-folder="${n}" data-location="${n}" title="~/CHAI${n==='CHAI'?'':'/'+n}"><img src="assets/app-mark.webp" alt=""><span>${n}</span>${n==='CHAI'?'<em class="sx-home-tag">HOME</em>':''}<i class="sx-side-dot"></i></button>`;}).join('')}
+  ${S.locations.map(n=>`<button class="sx-side loc${S.folder===n?' selected':''}" data-act="open-location" data-folder="${esc(n)}" data-location="${esc(n)}" data-drop="${esc(n)}" title="${esc(displayPath(n))}"><img src="assets/app-mark.webp" alt=""><span>${esc(baseName(n))}</span>${n==='CHAI'?'<em class="sx-home-tag">HOME</em>':''}<i class="sx-side-dot"></i></button>`).join('')}
+  <div class="sx-side-label with-add">DEVICES<button data-act="connect-server" aria-label="Connect to Server…" title="Connect to Server…">${icon('network')}</button></div>
+  ${DEVICES.filter(d=>d.mounted).map(d=>`<div class="sx-dev" data-device="${esc(d.name)}"><button class="sx-side${S.folder===d.name?' selected':''}" data-act="open-location" data-folder="${esc(d.name)}"${d.ejectable?` data-drop="${esc(d.name)}"`:''} title="${esc(displayPath(d.name))}">${icon(d.i)}<span>${esc(d.name)}</span><i class="sx-side-dot"></i></button>${d.ejectable?`<button class="sx-eject" data-act="eject" data-device="${esc(d.name)}" aria-label="Eject ${esc(d.name)}" title="Eject ${esc(d.name)}">${icon('eject')}</button>`:''}</div>`).join('')}
  </nav>
  <div class="sx-drive sx-glass">${icon('drive')}<div><b>Your library</b><small>${fmtSize(total(L))} · ${L.length} files</small></div></div>`;
 }
 function pathbarHTML(){
  if(!S.folder||S.query.trim())return '';
- const crumbs=S.folder==='CHAI'?['CHAI']:['CHAI',S.folder];
- return `<button class="sx-plain" data-act="up" aria-label="Enclosing folder" title="Enclosing folder ⌘↑"${S.folder==='CHAI'?' disabled':''}>${icon('up')}</button><div class="sx-crumbs">${crumbs.map(c=>`<button data-act="open-location" data-folder="${c}" title="~/CHAI${c==='CHAI'?'':'/'+c}">${c}</button>${icon('chevR')}`).join('')}</div><span class="sx-spacer"></span><button class="sx-plain" data-act="reload-folder" aria-label="Refresh folder" title="Refresh folder">${icon('refresh')}</button>`;
+ const chain=chainOf(S.folder);
+ return `<button class="sx-plain" data-act="up" aria-label="Enclosing folder" title="Enclosing folder ⌘↑"${chain.length<2?' disabled':''}>${icon('up')}</button><div class="sx-crumbs">${chain.map(c=>`<button data-act="open-location" data-folder="${esc(c)}"${rootOf(c)!=='Macintosh HD'?` data-drop="${esc(c)}"`:''} title="${esc(displayPath(c))}">${esc(baseName(c))}</button>${icon('chevR')}`).join('')}</div><span class="sx-spacer"></span><button class="sx-plain" data-act="new-folder" aria-label="New Folder" title="New Folder ⇧⌘N">${icon('folderPlus')}</button><button class="sx-plain" data-act="reload-folder" aria-label="Refresh folder" title="Refresh folder">${icon('refresh')}</button>`;
+}
+/* TabStrip: shown once there are two or more tabs. */
+function tabTitle(t){
+ const l=t.id===S.tab?loc():t.loc;
+ if(l.query.trim())return `“${l.query}”`;if(l.folder)return baseName(l.folder);if(l.tag)return l.tag;
+ const c=l.collection&&S.collections.find(x=>x.id===l.collection);if(c)return c.name;if(l.source)return sourceNames[l.source];
+ return SECTIONS[l.section][0];
+}
+function tabsHTML(){
+ if(S.tabs.length<2)return '';
+ return `<div class="sx-tablist" role="tablist" aria-label="Tabs">${S.tabs.map(t=>{const on=t.id===S.tab;return `<div class="sx-tab${on?' active':''}"><button class="sx-tab-main" role="tab" aria-selected="${on}" data-act="tab" data-tab="${t.id}" title="${esc(tabTitle(t))}">${esc(tabTitle(t))}</button><button class="sx-tab-x" data-act="close-tab" data-tab="${t.id}" aria-label="Close tab" title="Close tab">${icon('x')}</button></div>`;}).join('')}</div><button class="sx-liquid small" data-act="new-tab" aria-label="New tab" title="New tab ⌘T">${icon('plus')}</button>`;
 }
 function inspectorHTML(){
  const f=selectedFiles()[0];
  const head=`<div class="sx-insp-head"><b>Inspector</b><button class="sx-plain" data-act="inspector" aria-label="Close inspector">${icon('x')}</button></div>`;
  if(!f)return head+`<div class="sx-insp-empty">${icon('info')}<b>A closer look.</b><small>Select a file to see its details.</small></div>`;
  const det=[['Size',f.isDir?'Folder':fmtSize(f.size)],['Modified',fmtDateTime(f.date)],['Created',fmtDateTime(f.created||f.date)]];
- if(f.dims)det.push(['Dimensions',f.dims+' pixels']);if(f.duration)det.push(['Duration',f.duration]);if(f.pages)det.push(['Pages',String(f.pages)]);
- return head+`<div class="sx-insp-body"><button class="sx-insp-thumb" data-act="preview" data-id="${f.id}" aria-label="Preview ${esc(f.name)}">${thumb(f)}</button>
+ if(f.isDir){const n=folderItems(f.path).length;det.push(['Kind','Folder'],['Contains',plural(n,'item')],['Size on disk',dirSize(f.path)?fmtSize(dirSize(f.path)):'Zero KB']);}
+ else{const info=TYPE_INFO[ext(f)];if(info)det.push(['Kind',info[0]]);if(info&&info[1].length)det.push(['Opens with',info[1][0]]);}
+ if(f.kind==='image'&&f.dims)det.push(['Dimensions',f.dims+' pixels']);
+ if(f.duration)det.push(['Duration',f.duration]);if(f.kind==='video'&&f.dims)det.push(['Dimensions',f.dims+' pixels']);
+ if(f.pages)det.push(['Pages',String(f.pages)]);
+ const custom=f.tags.filter(t=>!FINDER_TAGS.some(x=>x[0]===t));
+ return head+`<div class="sx-insp-body"><button class="sx-insp-thumb" data-act="preview" data-id="${esc(f.id)}" aria-label="Preview ${esc(f.name)}">${thumb(f)}</button>
  <div class="sx-insp-name"><b>${esc(f.name)}</b><small>${f.isDir?'Folder':ext(f)?ext(f).toUpperCase()+' file':kindTitle[f.kind]}</small></div>
  <dl>${det.map(([k,v])=>`<dt>${k.toUpperCase()}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
  ${f.source?`<hr><div class="sx-insp-sec"><small>DOWNLOADED FROM</small><span class="sx-insp-src">${icon('globe')}${sourceNames[f.source]}</span>${sourceURLs[f.source]?`<span class="sx-insp-url">${sourceURLs[f.source]}</span>`:''}</div>`:''}
- <hr><div class="sx-insp-sec"><small>LOCATION</small><span class="sx-insp-path">${pathOf(f)}</span><button class="sx-link" data-act="reveal" data-id="${f.id}">Show in Finder</button></div></div>`;
+ <div class="sx-insp-sec sx-insp-tags"><div class="sx-insp-tagshead"><small>TAGS</small><button class="sx-link" data-act="edit-tags" data-id="${esc(f.id)}">Edit…</button></div><div class="sx-insp-swatches">${FINDER_TAGS.map(([t,c])=>{const on=f.tags.includes(t);return `<button class="sx-swatch${on?' on':''}" style="--t:${c}" data-act="toggle-tag" data-tag="${t}" data-id="${esc(f.id)}" aria-label="${t} tag" aria-pressed="${on}" title="${t}">${icon('check')}</button>`;}).join('')}</div>${custom.map(t=>`<span class="sx-insp-custom">${icon('tag')}${esc(t)}</span>`).join('')}</div>
+ <hr><div class="sx-insp-sec"><small>LOCATION</small><span class="sx-insp-path">${esc(pathOf(f))}</span><button class="sx-link" data-act="reveal" data-id="${esc(f.id)}">Show in Finder</button></div></div>`;
 }
 function playerHTML(){
  const f=S.player&&byId(S.player);if(!f||!isLive(f))return '';
@@ -381,14 +475,16 @@ function statusHTML(){
 let lastKey='';
 function render(opts={}){
  invalidate();
- const key=JSON.stringify([S.section,S.folder,S.collection,S.source,S.query.trim(),S.grid]);
+ const key=JSON.stringify([S.section,S.folder,S.collection,S.source,S.tag,S.query.trim(),S.view,S.tab]);
  const changed=key!==lastKey;lastKey=key;
  $('#sx-sidebar').innerHTML=sidebarHTML();
  body.classList.toggle('no-sidebar',!S.sidebar);body.classList.toggle('with-inspector',S.inspector);
+ $('#sx-tabs').innerHTML=tabsHTML();$('#sx-tabs').hidden=S.tabs.length<2;
  $('#sx-pathbar').innerHTML=pathbarHTML();$('#sx-pathbar').hidden=!S.folder||!!S.query.trim();
  const content=$('#sx-content'),scroll=content.scrollTop;
  content.innerHTML=mainHTML();content.classList.toggle('animate',changed&&!opts.quiet);
  if(!changed||opts.keepScroll)content.scrollTop=scroll;else content.scrollTop=0;
+ scrollColumns();
  $('#sx-inspector').innerHTML=S.inspector?inspectorHTML():'';
  $('#sx-player').innerHTML=playerHTML();$('#sx-player').hidden=!S.player;
  $('#sx-status').innerHTML=statusHTML();
@@ -399,11 +495,12 @@ function syncToolbar(){
  $('#sx-clear').hidden=!S.query;$('#sx-kbd').hidden=!!S.query;
  $('[data-act="back"]').disabled=!hist.back.length;$('[data-act="forward"]').disabled=!hist.fwd.length;
  $('[data-act="toggle-sidebar"]').classList.toggle('active',S.sidebar);$('[data-act="inspector"].sx-liquid').classList.toggle('active',S.inspector);
- document.querySelectorAll('[data-demo]').forEach(b=>{const on=b.dataset.demo===({home:'library',sources:'sources',collections:'collections'}[S.section]||'')&&!S.query&&!S.folder&&!S.collection||b.dataset.demo==='search'&&!!S.query.trim();b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
+ document.querySelectorAll('[data-demo]').forEach(b=>{const on=b.dataset.demo===({home:'library',sources:'sources',collections:'collections'}[S.section]||'')&&!S.query&&!S.folder&&!S.collection&&!S.tag||b.dataset.demo==='search'&&!!S.query.trim()||b.dataset.demo==='finder'&&columnsActive();b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
 }
 function refreshSelectionUI(){
  document.querySelectorAll('#sx-content [data-file]').forEach(el=>{const on=S.selection.has(idOf(el.dataset.file));el.classList.toggle('selected',on);el.setAttribute('aria-selected',String(on));});
  const c=$('#sx-content [data-region="controls"]');if(c)c.innerHTML=controls();
+ const cols=$('#sx-content [data-region="columns"]');if(cols){const top=$('#sx-content').scrollTop;cols.outerHTML=columnBrowser(visibleFiles());scrollColumns();$('#sx-content').scrollTop=top;}
  if(S.inspector)$('#sx-inspector').innerHTML=inspectorHTML();
  $('#sx-status').innerHTML=statusHTML();
 }
@@ -411,20 +508,29 @@ const idOf=v=>/^\d+$/.test(v)?Number(v):v;
 function setStatus(t,busy=false){S.status=t;S.busy=busy;$('#sx-status').innerHTML=statusHTML();}
 
 /* ---------- Navigation (BrowserLocation history) ---------- */
-const loc=()=>({section:S.section,folder:S.folder,collection:S.collection,source:S.source,query:S.query});
+const loc=()=>({section:S.section,folder:S.folder,collection:S.collection,source:S.source,query:S.query,tag:S.tag});
+const HOME={section:'home',folder:null,collection:null,source:null,query:'',tag:null};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function record(next){const cur=loc();if(same(cur,next))return;hist.back.push(cur);hist.fwd=[];}
 function restore(l){Object.assign(S,l);S.selection.clear();render();}
-function navigate(section,extra={}){if(innerWidth<=640)S.sidebar=false;const next={section,folder:null,collection:null,source:null,query:'',...extra};record(next);restore(next);}
+function navigate(section,extra={}){if(innerWidth<=640)S.sidebar=false;const next={...HOME,section,...extra};record(next);restore(next);}
 function goBack(){if(!hist.back.length)return;hist.fwd.push(loc());restore(hist.back.pop());}
 function goForward(){if(!hist.fwd.length)return;hist.back.push(loc());restore(hist.fwd.pop());}
-function openFolder(name){navigate('recents',{folder:name});}
-function goUp(){if(S.folder&&S.folder!=='CHAI')openFolder('CHAI');}
+function openFolder(path){navigate('recents',{folder:path});}
+function goUp(){if(S.folder&&parentOf(S.folder))openFolder(parentOf(S.folder));}
+function showTag(tag){navigate('recents',{tag});}
+/* Tabs: each keeps its own place and Back/Forward history. */
+function saveTab(){const t=S.tabs.find(x=>x.id===S.tab);if(t){t.loc=loc();t.hist=hist;}}
+function loadTab(t){S.tab=t.id;hist=t.hist||{back:[],fwd:[]};restore(t.loc&&mounted(t.loc.folder||'CHAI')?t.loc:{...HOME});}
+function newTab(){saveTab();const t={id:Math.max(...S.tabs.map(x=>x.id))+1,loc:loc(),hist:{back:[],fwd:[]}};S.tabs.splice(S.tabs.findIndex(x=>x.id===S.tab)+1,0,t);S.tab=t.id;hist=t.hist;render({quiet:true,keepScroll:true});}
+function selectTab(id){if(id===S.tab)return;const t=S.tabs.find(x=>x.id===id);if(!t)return;saveTab();loadTab(t);}
+function closeTab(id){if(S.tabs.length<2)return;const i=S.tabs.findIndex(x=>x.id===id);if(i<0)return;S.tabs.splice(i,1);if(id===S.tab)loadTab(S.tabs[Math.min(i,S.tabs.length-1)]);else render({quiet:true,keepScroll:true});}
+function cycleTab(step){if(S.tabs.length<2)return;const i=S.tabs.findIndex(x=>x.id===S.tab);selectTab(S.tabs[(i+step+S.tabs.length)%S.tabs.length].id);}
 
 /* ---------- Actions ---------- */
 function open(f){
  if(!f)return;
- if(f.isDir){openFolder(f.name);return;}
+ if(f.isDir){openFolder(f.path);return;}
  if(f.kind==='music'){play(f);return;}
  preview(f);
 }
@@ -449,20 +555,159 @@ function findDuplicates(){
  setTimeout(()=>{S.dupScanning=false;S.dupScanned=true;S.dupSimilar=S.includeSimilar;const n=dupGroups().length;S.busy=false;setStatus(`${plural(n,'duplicate group')} found`);log('Duplicate scan finished',`${plural(n,'group')} · ${fmtSize(total(dupGroups().flatMap(dupExtras)))} reviewable`,'dupes');render({keepScroll:true});},1300);
 }
 function chooseKeeper(gid,id){S.keepers[gid]=id;render({quiet:true,keepScroll:true});}
+/* Undo / Redo for file actions (FileChange). Every change here is to sample data only. */
+function recordChange(c){S.undoStack.push(c);if(S.undoStack.length>50)S.undoStack.shift();S.redoStack=[];}
+function undo(c){
+ c=c||S.undoStack[S.undoStack.length-1];const i=S.undoStack.lastIndexOf(c);if(!c||i<0)return;
+ S.undoStack.splice(i,1);c.undo();S.redoStack.push(c);
+ log('Undo',c.title,'history');setStatus('Undid '+c.title);render({quiet:true,keepScroll:true});
+}
+function redo(){const c=S.redoStack.pop();if(!c)return;c.redo();S.undoStack.push(c);setStatus('Redid '+c.title);render({quiet:true,keepScroll:true});}
+const setGone=(items,gone)=>items.forEach(f=>f.isDir?(f.dir.trashed=gone):gone?S.trashed.add(f.id):S.trashed.delete(f.id));
+const named=items=>items.length===1?`“${items[0].name}”`:`${items.length} items`;
+/* "Something needs your attention" alert, as the app shows errors. */
+function errorAlert(msg){openSheet(`<div class="sx-alert-icon"><img src="assets/app-mark.webp" alt=""></div><h4 id="sx-sheet-title">Something needs your attention</h4><p>${esc(msg).replace(/\n/g,'<br>')}</p><div class="sx-alert-actions"><button class="sx-btn accent" data-sheet="close">OK</button></div>`,{cls:'sx-alert'});}
+
 /* Move to Trash, with the same confirmation the app shows. Samples can be put back. */
+const trashable=f=>f&&(!f.isDir||f.user);
 function proposeTrash(items){
- items=[...new Map(items.filter(f=>f&&!f.isDir).map(f=>[f.id,f])).values()];if(!items.length)return;
+ items=[...new Map(items.filter(trashable).map(f=>[f.id,f])).values()];if(!items.length)return;
  openSheet(`<div class="sx-alert-icon"><img src="assets/app-mark.webp" alt=""></div><h4 id="sx-sheet-title">Move ${plural(items.length,'file')} to the Trash?</h4><p>You can restore these files from the Trash in Finder.</p>
- <ul class="sx-alert-list">${items.slice(0,4).map(f=>`<li>${esc(f.name)}<span>${fmtSize(f.size)}</span></li>`).join('')}${items.length>4?`<li class="more">and ${items.length-4} more</li>`:''}</ul>
+ <ul class="sx-alert-list">${items.slice(0,4).map(f=>`<li>${esc(f.name)}<span>${f.isDir?'Folder':fmtSize(f.size)}</span></li>`).join('')}${items.length>4?`<li class="more">and ${items.length-4} more</li>`:''}</ul>
  <div class="sx-alert-actions"><button class="sx-btn destructive" data-sheet="confirm">${icon('trash')}Move to Trash</button><button class="sx-btn" data-sheet="cancel">Cancel</button></div>`,{cls:'sx-alert',label:'Move to Trash',onMount(el){el.querySelector('[data-sheet="confirm"]').addEventListener('click',()=>{closeSheet();confirmTrash(items);});}});
 }
 function confirmTrash(items){
- const ids=items.map(f=>f.id);ids.forEach(id=>S.trashed.add(id));S.undo.push(ids);ids.forEach(id=>S.selection.delete(id));
- if(ids.includes(S.player)){S.player=null;S.playing=false;}
- log('Moved files to Trash',`${plural(ids.length,'file')} · Restorable in Finder`,'trash');
- setStatus(`Moved ${plural(ids.length,'file')} to the Trash`);
+ setGone(items,true);items.forEach(f=>S.selection.delete(f.id));
+ if(S.player&&!isLive(byId(S.player))){S.player=null;S.playing=false;}
+ const change={title:'Move to Trash',undo(){setGone(items,false);log('Put back from Trash',plural(items.length,'file'),'history');},redo(){setGone(items,true);}};
+ recordChange(change);
+ log('Moved files to Trash',`${plural(items.length,'file')} · Restorable in Finder`,'trash');
+ setStatus(`Moved ${plural(items.length,'file')} to the Trash`);
  render({quiet:true,keepScroll:true});
- toast(`Moved ${plural(ids.length,'file')} to the Trash`,{label:'Undo',run(){const back=S.undo.pop()||[];back.forEach(id=>S.trashed.delete(id));log('Put back from Trash',plural(back.length,'file'),'history');setStatus(`Put back ${plural(back.length,'file')}`);render({quiet:true,keepScroll:true});}});
+ toast(`Moved ${plural(items.length,'file')} to the Trash`,{label:'Undo',run(){undo(change);setStatus(`Put back ${plural(items.length,'file')}`);}});
+}
+
+/* Names: "name (2).ext" when the name is taken (FileNaming.availableURL). */
+function availableName(name,folder,reserved=new Set()){
+ const taken=n=>reserved.has(n)||folderItems(folder).some(f=>f.name===n);
+ if(!taken(name))return name;
+ const dot=name.lastIndexOf('.'),stem=dot>0?name.slice(0,dot):name,ex=dot>0?name.slice(dot):'';
+ for(let n=2;;n++){const c=`${stem} (${n})${ex}`;if(!taken(c))return c;}
+}
+/* Moves a folder and everything in it, and keeps tabs, history and locations pointing at it. */
+function relocate(from,to){
+ const move=p=>p===from?to:p.startsWith(from+'/')?to+p.slice(from.length):p;
+ dirs.forEach(d=>d.path=move(d.path));files.forEach(f=>f.folder=move(f.folder));
+ S.locations=S.locations.map(move);if(S.folder)S.folder=move(S.folder);
+ const fix=l=>{if(l&&l.folder)l.folder=move(l.folder);};
+ [...hist.back,...hist.fwd].forEach(fix);S.tabs.forEach(t=>{fix(t.loc);t.hist&&[...t.hist.back,...t.hist.fwd].forEach(fix);});
+}
+function setName(f,name){if(f.isDir)relocate(f.path,joinPath(parentOf(f.path),name));else f.name=name;}
+const canCreateFolder=()=>!!S.folder&&!S.query.trim();
+const noPermission=folder=>`You don’t have permission to save in “${baseName(folder)}”.`;
+function newFolder(){
+ if(!canCreateFolder()){errorAlert('Open a folder first, then choose New Folder.');return;}
+ if(rootOf(S.folder)==='Macintosh HD'){errorAlert('Couldn’t create a folder here. '+noPermission(S.folder));return;}
+ const d={path:joinPath(S.folder,availableName('untitled folder',S.folder)),user:true,created:new Date(),tags:[]};dirs.push(d);
+ recordChange({title:'New Folder',undo(){d.trashed=true;},redo(){d.trashed=false;}});
+ log('Folder created',baseName(d.path),'folderPlus');
+ S.selection=new Set(['dir:'+d.path]);render({quiet:true,keepScroll:true});
+ rename(dirByPath(d.path));
+}
+/* Move or copy into a folder. With no mode it follows Finder: move on the same disk, copy across disks. */
+function transfer(items,dest,mode){
+ const moves=[],created=[],fails=[],reserved=new Set();
+ if(rootOf(dest)==='Macintosh HD'){errorAlert(noPermission(dest));return;}
+ for(const it of items){
+  const src=parentPath(it),move=mode?mode==='move':volumeOf(src)===volumeOf(dest);
+  if(it.isDir&&it.path===dest||move&&src===dest)continue;
+  if(it.isDir&&dest.startsWith(it.path+'/')){fails.push(`“${it.name}” can’t go inside itself.`);continue;}
+  if(move&&!canDrag(it)){fails.push(`“${it.name}” can’t be moved.`);continue;}
+  const name=availableName(it.name,dest,reserved);reserved.add(name);
+  if(move){const from=it.isDir?it.path:it.folder,oldName=it.name;
+   if(it.isDir)relocate(it.path,joinPath(dest,name));else{it.folder=dest;it.name=name;}
+   const obj=it.isDir?it.dir:it;moves.push({obj,from,to:it.isDir?obj.path:dest,oldName,name});}
+  else created.push(copyItem(it,dest,name));
+ }
+ if(moves.length||created.length){
+  const title=created.length?(moves.length?'Move and Copy':'Copy'):'Move',n=moves.length+created.length;
+  const back=m=>m.obj.path!==undefined?relocate(m.obj.path,m.from):(m.obj.folder=m.from,m.obj.name=m.oldName);
+  const again=m=>m.obj.path!==undefined?relocate(m.obj.path,joinPath(dest,m.name)):(m.obj.folder=dest,m.obj.name=m.name);
+  recordChange({title,undo(){moves.slice().reverse().forEach(back);setGone(created,true);},redo(){moves.forEach(again);setGone(created,false);}});
+  S.selection.clear();
+  setStatus(`${created.length?(moves.length?'Moved and copied':'Copied'):'Moved'} ${plural(n,'item')} to ${baseName(dest)}`);
+  log(title==='Copy'?'Files copied':'Files moved',`${plural(n,'item')} → ${baseName(dest)}`,title==='Copy'?'copy':'folder');
+  render({quiet:true,keepScroll:true});
+ }
+ if(fails.length)errorAlert(fails.join('\n'));
+}
+function copyItem(it,dest,name){
+ if(!it.isDir){const c={...it,id:nextId++,name,folder:dest,created:new Date(),tags:[...it.tags]};files.push(c);return c;}
+ const to=joinPath(dest,name),from=it.path,map=p=>to+p.slice(from.length);
+ liveDirs().filter(d=>d.path===from||d.path.startsWith(from+'/')).forEach(d=>dirs.push({path:map(d.path),user:true,created:new Date(),tags:[...d.tags]}));
+ files.filter(f=>present(f)&&(f.folder===from||f.folder.startsWith(from+'/'))).forEach(f=>files.push({...f,id:nextId++,folder:map(f.folder),tags:[...f.tags]}));
+ return dirByPath(to);
+}
+/* Move to… (NSOpenPanel with "Move Here"). */
+function moveToSheet(items){
+ items=items.filter(canDrag);if(!items.length)return;
+ const targets=['CHAI',...liveDirs().filter(d=>rootOf(d.path)==='CHAI').map(d=>d.path).sort(),...DEVICES.filter(d=>d.mounted&&d.ejectable).flatMap(d=>[d.name,...liveDirs().filter(x=>rootOf(x.path)===d.name).map(x=>x.path).sort()])].filter(p=>!items.some(it=>it.isDir&&(p===it.path||p.startsWith(it.path+'/'))));
+ let pick=S.folder&&targets.includes(S.folder)?S.folder:'CHAI';
+ openSheet(`<h4 id="sx-sheet-title">Move ${named(items)} to…</h4><div class="sx-picker" role="listbox" aria-label="Folders">${targets.map(p=>`<button class="sx-pick${p===pick?' on':''}" role="option" aria-selected="${p===pick}" data-pick="${esc(p)}" style="--d:${chainOf(p).length-1}">${icon(p.includes('/')||p==='CHAI'?'folder':'extDrive')}<span>${esc(baseName(p))}</span></button>`).join('')}</div><div class="sx-sheet-actions"><button class="sx-btn" data-sheet="cancel">Cancel</button><span class="sx-spacer"></span><button class="sx-btn accent" data-sheet="ok">Move Here</button></div>`,{cls:'sx-form sx-move',onMount(el){
+  el.querySelectorAll('[data-pick]').forEach(b=>{b.addEventListener('click',()=>{pick=b.dataset.pick;el.querySelectorAll('[data-pick]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on));});});b.addEventListener('dblclick',()=>{closeSheet();transfer(items,pick,'move');});});
+  el.querySelector('[data-sheet="ok"]').addEventListener('click',()=>{closeSheet();transfer(items,pick,'move');});}});
+}
+/* Copy, Paste Item and Move Item Here use a demo pasteboard of sample items. */
+function copyItems(items){if(!items.length)return;S.clip=items.map(f=>f.id);writeClip(items.map(f=>f.name).join('\n'),`Copied ${plural(items.length,'item')}`);}
+function pasteItems(mode){
+ if(!S.clip.length)return;
+ if(!S.folder){errorAlert(mode==='move'?'Open a folder to move items into it.':'Open a folder to paste into it.');return;}
+ const items=S.clip.map(itemById).filter(Boolean);if(items.length)transfer(items,S.folder,mode);
+}
+/* Compress: one item becomes "name.zip", several become "Archive.zip". */
+function compress(items){
+ if(!items.length)return;
+ const parents=new Set(items.map(parentPath));
+ if(parents.size!==1){errorAlert('Select items from the same folder to compress them together.');return;}
+ const folder=[...parents][0];if(rootOf(folder)==='Macintosh HD'){errorAlert('Couldn’t compress. '+noPermission(folder));return;}
+ const name=availableName(items.length===1?items[0].name+'.zip':'Archive.zip',folder),size=items.reduce((n,f)=>n+itemSize(f),0)*.86;
+ setStatus(`Compressing ${items.length===1?items[0].name:items.length+' items'}…`,true);
+ setTimeout(()=>{
+  const z={id:nextId++,name,kind:'archive',size:Math.max(size,.002),source:null,folder,date:new Date(),created:new Date(),tags:[]};files.push(z);
+  recordChange({title:'Compress',undo(){S.trashed.add(z.id);},redo(){S.trashed.delete(z.id);}});
+  S.busy=false;setStatus('Created '+name);log('Compressed',name,'archive');render({quiet:true,keepScroll:true});
+ },650);
+}
+/* Finder tags */
+function setTags(f,tags){if(f.isDir)f.dir.tags=tags;else f.tags=tags;}
+function toggleTag(tag,items){
+ const remove=items.length&&items.every(f=>f.tags.includes(tag));
+ items.forEach(f=>setTags(f,remove?f.tags.filter(t=>t!==tag):f.tags.includes(tag)?f.tags:[...f.tags,tag]));
+ render({quiet:true,keepScroll:true});
+}
+function editTags(items){
+ const common=items[0].tags.filter(t=>items.every(f=>f.tags.includes(t)));
+ formSheet({title:items.length===1?`Tags for “${items[0].name}”`:`Tags for ${items.length} items`,value:common.join(', '),placeholder:'Red, Work, Receipts',note:'Separate tags with commas. These are the same tags Finder uses, so they show up there too.',action:'Save',valid:()=>true,select:'all',submit(v){
+  const wanted=[...new Set(v.split(',').map(t=>t.trim()).filter(Boolean))],removed=common.filter(t=>!wanted.includes(t));
+  items.forEach(f=>setTags(f,[...f.tags.filter(t=>!removed.includes(t)),...wanted.filter(t=>!f.tags.includes(t))]));
+  render({quiet:true,keepScroll:true});}});
+}
+function showInfo(f){S.selection=new Set([f.id]);S.inspector=true;render({quiet:true,keepScroll:true});}
+/* Open With, Share and AirDrop hand off to macOS, so the browser demo explains them. */
+function openWith(items,app){toast(app?`In Staply on your Mac, ${named(items)} opens in ${app}.`:'In Staply on your Mac, this lets you choose an app from Applications.');}
+function share(items){toast(`In Staply on your Mac, this opens the share sheet for ${named(items)}.`);}
+function airDrop(items){toast(`In Staply on your Mac, this sends ${named(items)} with AirDrop.`);}
+/* Devices: eject a drive; Connect to Server (ConnectServerSheet). */
+function eject(name){
+ const d=DEVICES.find(x=>x.name===name);if(!d)return;
+ if(S.folder&&rootOf(S.folder)===name)restore({...HOME});
+ setStatus(`Ejecting ${name}…`,true);
+ setTimeout(()=>{d.mounted=false;S.busy=false;setStatus('Ejected '+name);log('Disk ejected',name,'eject');render({quiet:true,keepScroll:true});},500);
+}
+function connectServer(){
+ formSheet({title:'Connect to Server',icon:'network',value:'smb://',placeholder:'smb://server.local/Shared',note:'Works with SMB (Windows PCs and NAS drives), AFP and NFS shares. macOS asks for your user name and password, then the server appears under Devices.',action:'Connect',valid:()=>true,select:'end',
+  check(v){if(!v)return false;const m=(v.includes('://')?v:'smb://'+v).match(/^(smb|cifs|afp|nfs|ftp):\/\/(?:[^@\/\s]+@)?([^\/\s:]+)/i);if(!m){errorAlert('Enter a server address such as smb://192.168.1.10/Shared or smb://nas.local.');return false;}return true;},
+  submit(v){const host=(v.includes('://')?v:'smb://'+v).match(/:\/\/(?:[^@\/\s]+@)?([^\/\s:]+)/)[1];setStatus(`Connecting to ${host}… It appears under Devices once it’s connected.`);toast('In Staply on your Mac, macOS asks you to sign in to the server.');}});
 }
 
 /* ---------- Menus (context, selection, sort, sources) ---------- */
@@ -473,7 +718,7 @@ function buildMenu(items,cls=''){
  items.forEach(it=>{
   if(it==='-'){const d=document.createElement('div');d.className='sx-menu-sep';d.setAttribute('role','separator');m.append(d);return;}
   const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className='sx-mi'+(it.danger?' danger':'')+(it.sub?' has-sub':'');b.disabled=!!it.disabled;
-  b.innerHTML=`<span class="sx-mi-check">${it.check?icon('check'):''}</span><span>${esc(it.label)}</span>${it.sub?icon('chevR'):it.key?`<kbd>${it.key}</kbd>`:''}`;
+  b.innerHTML=`<span class="sx-mi-check">${it.swatch?`<i class="sx-swatch${it.check?' on':''}" style="--t:${it.swatch}">${icon('check')}</i>`:it.check?icon('check'):''}</span><span>${esc(it.label)}</span>${it.sub?icon('chevR'):it.key?`<kbd>${it.key}</kbd>`:''}`;
   if(it.sub){const open=()=>{subEl?.remove();subEl=buildMenu(it.sub,'sub');layer.append(subEl);place(subEl,b.getBoundingClientRect(),'side');subEl.querySelector('.sx-mi:not(:disabled)')?.focus({preventScroll:true});};b.addEventListener('click',open);b.addEventListener('mouseenter',open);b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();open();}});}
   else{b.addEventListener('mouseenter',()=>{if(!m.classList.contains('sub')){subEl?.remove();subEl=null;}});b.addEventListener('click',()=>{const r=it.run;menuReturn=null;closeMenu();r&&r();});}
   m.append(b);});
@@ -502,22 +747,44 @@ function openMenu(items,anchor,point){
 }
 document.addEventListener('pointerdown',e=>{if(menuEl&&!e.target.closest('.sx-menu'))closeMenu();},true);
 function collectionSub(items){return S.collections.length?S.collections.map(c=>({label:c.name,run:()=>addToCollection(c.id,items)})):[{label:'Create a collection first',run:()=>navigate('collections')}];}
+/* TagsMenu: Finder colours (ticked when every item has the tag), custom tags, Edit Tags… */
+function tagsSub(items){
+ const custom=allTags().filter(t=>!FINDER_TAGS.some(x=>x[0]===t)),row=(t,c)=>({label:t,swatch:c,check:items.every(f=>f.tags.includes(t)),run:()=>toggleTag(t,items)});
+ return [...FINDER_TAGS.map(([t,c])=>row(t,c)),...(custom.length?['-',...custom.map(t=>row(t,'var(--ink3)'))]:[]),'-',{label:'Edit Tags…',run:()=>editTags(items)}];
+}
+/* OpenWithMenu: the default app first, then the others, then Other… */
+function openWithSub(items){const apps=appsFor(items[0]);return [...apps.map((a,i)=>({label:a+(i===0?' (default)':''),run:()=>openWith(items,a)})),...(apps.length?['-']:[]),{label:'Other…',run:()=>openWith(items)}];}
+/* FileContextMenu */
 function fileMenu(f){
- const targets=S.selection.has(f.id)?selectedFiles():[f];
+ const targets=S.selection.has(f.id)?selectedFiles():[f],fixed=f.isDir&&!f.user;
  const items=[
   {label:'Quick Look',disabled:f.isDir,run:()=>preview(f)},
-  {label:'Open',run:()=>open(f)},
-  {label:'Show in Finder',run:()=>reveal(f)},
+  {label:'Open',run:()=>open(f)}];
+ if(!f.isDir)items.push({label:'Open With',sub:openWithSub(targets)});
+ items.push({label:'Show in Finder',run:()=>reveal(f)},
+  {label:'Get Info',run:()=>showInfo(f)},
   {label:'Pin folder to sidebar',disabled:true},
   {label:S.favorites.has(f.id)?'Remove from Favorites':'Add to Favorites',disabled:f.isDir,run:()=>toggleFavorite(f)},
-  {label:'Add to Collection',disabled:f.isDir,sub:collectionSub(targets)}];
+  {label:'Add to Collection',disabled:f.isDir,sub:collectionSub(targets)});
  if(S.collection&&!f.isDir)items.push({label:'Remove from this collection',run:()=>{const c=S.collections.find(x=>x.id===S.collection);targets.forEach(t=>c.ids.delete(t.id));render({quiet:true,keepScroll:true});}});
- items.push({label:'Rename…',disabled:f.isDir,run:()=>rename(f)},'-',
-  {label:'Copy',key:'⌘C',run:()=>writeClip(targets.map(t=>t.name).join('\n'),`Copied ${plural(targets.length,'file')}`)},
-  {label:'Copy Path',run:()=>writeClip(`${pathOf(f)}/${f.isDir?f.name:f.name}`.replace('/CHAI/CHAI','/CHAI'),'Copied path')});
+ items.push('-',
+  {label:'Rename…',disabled:fixed,run:()=>rename(f)},
+  {label:'Move to…',disabled:fixed,run:()=>moveToSheet(targets)},
+  {label:targets.length===1?`Compress “${f.name}”`:`Compress ${targets.length} Items`,run:()=>compress(targets)});
+ if(canCreateFolder())items.push({label:'New Folder',run:newFolder});
+ items.push('-',{label:'Tags',sub:tagsSub(targets)},'-',
+  {label:'Copy',key:'⌘C',run:()=>copyItems(targets)},
+  {label:'Copy Path',run:()=>writeClip(fullPath(f),'Copied path')});
  if(f.kind==='image'||f.kind==='document')items.push({label:'Copy Text',key:'⇧⌘C',run:()=>copyText(targets)});
- items.push('-',{label:'Move to Trash…',key:'⌘⌫',danger:true,disabled:f.isDir,run:()=>proposeTrash(targets)});
+ items.push({label:'Share…',run:()=>share(targets)},{label:'AirDrop',run:()=>airDrop(targets)},
+  '-',{label:'Move to Trash…',key:'⌘⌫',danger:true,disabled:fixed,run:()=>proposeTrash(targets)});
  return items;
+}
+/* FolderBackground: right-click the open folder. */
+function folderMenu(){
+ const path=S.folder;
+ return [{label:'New Folder',disabled:!canCreateFolder(),run:newFolder},{label:'Paste Item',disabled:!S.clip.length,run:()=>pasteItems('copy')},{label:'Move Item Here',disabled:!S.clip.length,run:()=>pasteItems('move')},'-',
+  {label:'Show in Finder',run:()=>toast(`In Staply on your Mac, this shows ${baseName(path)} in Finder.`)},{label:'Refresh',run:actions['reload-folder']}];
 }
 
 /* ---------- Sheets (in-window, like SwiftUI .sheet) ---------- */
@@ -546,15 +813,21 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeSheet();return;}
  if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not(:disabled),input:not(:disabled),[tabindex="0"]')];if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}
 });
-function formSheet({title,detail,value='',placeholder,note,action,valid=v=>v.trim().length>0,submit}){
- openSheet(`<h4 id="sx-sheet-title">${esc(title)}</h4>${detail?`<p class="sx-sheet-detail">${esc(detail)}</p>`:''}<input class="sx-field" value="${esc(value)}" placeholder="${esc(placeholder||'')}" autofocus spellcheck="false">${note?`<small class="sx-sheet-note">${esc(note)}</small>`:''}<div class="sx-sheet-actions"><button class="sx-btn" data-sheet="cancel">Cancel</button><span class="sx-spacer"></span><button class="sx-btn accent" data-sheet="ok">${esc(action)}</button></div>`,{cls:'sx-form',onMount(el){
+function formSheet({title,icon:ic,detail,value='',placeholder,note,action,valid=v=>v.trim().length>0,check,select,submit}){
+ openSheet(`<h4 id="sx-sheet-title"${ic?' class="with-icon"':''}>${ic?icon(ic):''}${esc(title)}</h4>${detail?`<p class="sx-sheet-detail">${esc(detail)}</p>`:''}<input class="sx-field" value="${esc(value)}" placeholder="${esc(placeholder||'')}" autofocus spellcheck="false">${note?`<small class="sx-sheet-note">${esc(note)}</small>`:''}<div class="sx-sheet-actions"><button class="sx-btn" data-sheet="cancel">Cancel</button><span class="sx-spacer"></span><button class="sx-btn accent" data-sheet="ok">${esc(action)}</button></div>`,{cls:'sx-form',onMount(el){
   const input=el.querySelector('input'),ok=el.querySelector('[data-sheet="ok"]');
   const sync=()=>ok.disabled=!valid(input.value);sync();input.addEventListener('input',sync);
-  const go=()=>{if(!valid(input.value))return;closeSheet();submit(input.value.trim());};
+  const go=()=>{if(!valid(input.value))return;const v=input.value.trim();if(check&&!check(v))return;closeSheet();submit(v);};
   ok.addEventListener('click',go);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-  setTimeout(()=>{input.focus();const dot=input.value.lastIndexOf('.');input.setSelectionRange(0,dot>0?dot:input.value.length);},30);}});
+  setTimeout(()=>{input.focus();const n=input.value.length,dot=input.value.lastIndexOf('.');if(select==='end')input.setSelectionRange(n,n);else input.setSelectionRange(0,select==='all'||dot<=0?n:dot);},30);}});
 }
-function rename(f){formSheet({title:'Rename file',value:f.name,note:'Include the file extension. Files inside cloud folders will be renamed there too.',action:'Rename',valid:v=>v.trim()&&!/[/:]/.test(v)&&!v.startsWith('.'),submit(v){if(v===f.name)return;log('File renamed',`${f.name} → ${v}`,'pencil');f.name=v;setStatus('Renamed to '+v);render({quiet:true,keepScroll:true});}});}
+function rename(f){
+ if(!f)return;const obj=f.isDir?f.dir:f;
+ const nameOf=()=>obj.path!==undefined?baseName(obj.path):obj.name,setTo=n=>{if(obj.path!==undefined){relocate(obj.path,joinPath(parentOf(obj.path),n));S.selection=new Set(['dir:'+obj.path]);}else obj.name=n;};
+ formSheet({title:'Rename file',value:f.name,note:'Include the file extension. Files inside cloud folders will be renamed there too.',action:'Rename',valid:v=>v.trim()&&!/[/:]/.test(v)&&!v.startsWith('.'),
+  check(v){if(v!==f.name&&folderItems(parentPath(f)).some(x=>x.name===v)){errorAlert('A file already uses that name.');return false;}return true;},
+  submit(v){if(v===f.name)return;const old=nameOf();log('File renamed',`${old} → ${v}`,'pencil');setTo(v);recordChange({title:'Rename',undo(){setTo(old);},redo(){setTo(v);}});setStatus('Renamed to '+v);render({quiet:true,keepScroll:true});}});
+}
 function saveSearchSheet(){formSheet({title:'Save this search',detail:S.query,value:S.query,placeholder:'Search name',action:'Save',submit(v){S.saved.push({id:'s'+Date.now(),name:v,query:S.query});log('Search saved',v,'savedSearch');render({quiet:true,keepScroll:true});toast('Saved to your sidebar');}});}
 function newCollectionSheet(items=[]){formSheet({title:'New collection',placeholder:'e.g. Brand inspiration',note:'Collections reference your files without moving or copying them.',action:'Create',submit(v){S.collections.push({id:'c'+Date.now(),name:v,ids:new Set(items.map(f=>f.id))});log('Collection created',v,'layers');render({quiet:true,keepScroll:true});}});}
 
@@ -574,7 +847,7 @@ function reviewSheet(gid){
 /* Quick Look (FilePreviewSheet) */
 let qlFile=null,qlText=false;
 function previewCandidates(){const v=visibleFiles().filter(f=>!f.isDir);return v.length?v:live();}
-function preview(f){if(!f)return;if(f.isDir){openFolder(f.name);return;}qlFile=f;qlText=false;if(sheets.some(s=>s.wrap.querySelector('.sx-ql')))renderQL();else openSheet('<div class="sx-ql-in"></div>',{cls:'sx-ql',label:'Quick Look',onMount(){renderQL();},onClose(){qlFile=null;}});}
+function preview(f){if(!f)return;if(f.isDir){openFolder(f.path);return;}qlFile=f;qlText=false;if(sheets.some(s=>s.wrap.querySelector('.sx-ql')))renderQL();else openSheet('<div class="sx-ql-in"></div>',{cls:'sx-ql',label:'Quick Look',onMount(){renderQL();},onClose(){qlFile=null;}});}
 function previewNext(d){const c=previewCandidates(),i=c.findIndex(x=>x.id===qlFile.id);const n=c[(i+d+c.length)%c.length];S.selection=new Set([n.id]);refreshSelectionUI();qlFile=n;renderQL();}
 function qlBody(f){
  if(f.kind==='music')return `<div class="sx-ql-music">${thumb(f)}<b>${esc(f.name)}</b><button class="sx-btn accent" data-ql="play">${icon('play')}Play in Staply</button></div>`;
@@ -635,13 +908,14 @@ function selectFile(id,e){
  else{S.selection=new Set([id]);S.anchor=id;}
  refreshSelectionUI();
 }
+const gridKeys=()=>S.view==='grid'&&!columnsActive();
 function moveSelection(step,e){
  const list=visibleFiles();if(!list.length)return;
  let i=list.findIndex(f=>S.selection.has(f.id));
- if(S.grid&&Math.abs(step)>1){const grid=$('#sx-content .sx-files');if(grid){const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;step=Math.sign(step)*cols;}}
+ if(gridKeys()&&Math.abs(step)>1){const grid=$('#sx-content .sx-files');if(grid){const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;step=Math.sign(step)*cols;}}
  i=i<0?(step>0?0:list.length-1):Math.max(0,Math.min(list.length-1,i+step));
  S.selection=new Set([list[i].id]);S.anchor=list[i].id;refreshSelectionUI();
- $(`#sx-content [data-file="${list[i].id}"]`)?.scrollIntoView({block:'nearest'});
+ $(`#sx-content [data-file="${CSS.escape(String(list[i].id))}"]`)?.scrollIntoView({block:'nearest'});
 }
 
 /* ---------- Event wiring ---------- */
@@ -656,10 +930,15 @@ const actions={
  'reload-folder':()=>{setStatus('Folder refreshed');render({quiet:true,keepScroll:true});},
  'run-saved':b=>{const s=S.saved.find(x=>x.id===b.dataset.id);if(s)navigate('recents',{query:s.query});},
  'view-source':b=>navigate('recents',{source:b.dataset.source}),
- grid:()=>{S.grid=true;render({quiet:true,keepScroll:true});},list:()=>{S.grid=false;render({quiet:true,keepScroll:true});},
+ view:b=>setView(b.dataset.view),
+ 'new-folder':newFolder,'new-tab':newTab,tab:b=>selectTab(Number(b.dataset.tab)),'close-tab':b=>closeTab(Number(b.dataset.tab)),
+ 'show-tag':b=>showTag(b.dataset.tag),'connect-server':connectServer,eject:b=>eject(b.dataset.device),
+ 'get-info':b=>showInfo(itemById(idOf(b.dataset.id))),
+ 'edit-tags':b=>editTags([itemById(idOf(b.dataset.id))]),
+ 'toggle-tag':b=>toggleTag(b.dataset.tag,[itemById(idOf(b.dataset.id))]),
  'sort-menu':b=>openMenu(Object.entries(SORTS).map(([k,v])=>({label:v,check:S.sort===k,run:()=>{S.sort=k;render({quiet:true,keepScroll:true});}})),b),
  'source-menu':b=>openMenu([{label:'All sources',check:!S.source,run:()=>{S.source=null;render({quiet:true});}},...sourceKeys().map(k=>({label:sourceNames[k],check:S.source===k,run:()=>{S.source=k;render({quiet:true});}}))],b),
- 'selection-menu':b=>{const sel=selectedFiles();openMenu([{label:'Add to Favorites',run:()=>{sel.forEach(f=>!f.isDir&&S.favorites.add(f.id));toast('Added to Favorites');render({quiet:true,keepScroll:true});}},{label:'Add to collection',sub:collectionSub(sel)},{label:'Copy text',run:()=>copyText(sel)},{label:'Move to Trash…',danger:true,run:()=>proposeTrash(sel)}],b);},
+ 'selection-menu':b=>{const sel=selectedFiles();openMenu([{label:'Add to Favorites',run:()=>{sel.forEach(f=>!f.isDir&&S.favorites.add(f.id));toast('Added to Favorites');render({quiet:true,keepScroll:true});}},{label:'Add to collection',sub:collectionSub(sel)},{label:'Tags',sub:tagsSub(sel)},{label:'Copy text',run:()=>copyText(sel)},{label:'Move to…',run:()=>moveToSheet(sel)},{label:'Compress',run:()=>compress(sel)},{label:'Share…',run:()=>share(sel)},{label:'AirDrop',run:()=>airDrop(sel)},'-',{label:'Move to Trash…',danger:true,run:()=>proposeTrash(sel)}],b);},
  'save-search':saveSearchSheet,refresh:refreshLibrary,
  'find-dupes':findDuplicates,
  keep:b=>chooseKeeper(b.dataset.group,Number(b.dataset.id)),
@@ -669,37 +948,61 @@ const actions={
  'new-collection':()=>newCollectionSheet(),
  'open-collection':b=>navigate('collections',{collection:b.dataset.id}),
  'copy-text-one':b=>copyText([byId(Number(b.dataset.id))]),
- preview:b=>preview(byId(idOf(b.dataset.id))),
- reveal:b=>reveal(byId(idOf(b.dataset.id))),
+ preview:b=>preview(itemById(idOf(b.dataset.id))),
+ reveal:b=>reveal(itemById(idOf(b.dataset.id))),
  'play-toggle':()=>{S.playing=!S.playing;setStatus(S.playing?'Now playing':'Paused');render({quiet:true,keepScroll:true});},
  track:b=>skipTrack(Number(b.dataset.dir)),
  'tour-toggle':()=>tour.toggle()
 };
-const fileFrom=el=>{const v=idOf(el.dataset.file);return typeof v==='string'&&v.startsWith('dir:')?folderItems('CHAI').find(f=>f.id===v):byId(v);};
+const fileFrom=el=>itemById(idOf(el.dataset.file));
+function setView(v){S.view=v;render({quiet:true,keepScroll:true});}
 root.addEventListener('click',e=>{
  if(e.target.closest('#sx-layer'))return;
  const a=e.target.closest('[data-act]');
  if(a&&root.contains(a)&&a.dataset.act!=='similar'){if(a.disabled)return;e.stopPropagation();actions[a.dataset.act]?.(a,e);return;}
  const t=e.target.closest('[data-file]');
+ if(t&&t.classList.contains('sx-colrow')){columnClick(t,e);return;}
  if(t){selectFile(idOf(t.dataset.file),e);return;}
 });
-root.addEventListener('dblclick',e=>{if(e.target.closest('[data-act],#sx-layer'))return;const t=e.target.closest('[data-file]');if(t)open(fileFrom(t));});
+/* ColumnRow click: folders open; a file in an earlier column opens that column and selects it. */
+function columnClick(t,e){
+ const f=fileFrom(t);if(!f)return;
+ if(f.isDir){openFolder(f.path);return;}
+ if(t.dataset.col){openFolder(t.dataset.col);S.selection=new Set([f.id]);S.anchor=f.id;refreshSelectionUI();return;}
+ selectFile(f.id,e);
+}
+root.addEventListener('dblclick',e=>{if(e.target.closest('[data-act],#sx-layer'))return;const t=e.target.closest('[data-file]');if(!t)return;const f=fileFrom(t);if(f&&!(f.isDir&&t.classList.contains('sx-colrow')))open(f);});
 root.addEventListener('contextmenu',e=>{
  if(e.target.closest('#sx-layer')||e.target.closest('input'))return;
- const t=e.target.closest('[data-file]'),c=e.target.closest('[data-act="open-collection"]'),s=e.target.closest('[data-saved]'),l=e.target.closest('[data-location]');
- if(!t&&!c&&!s&&!l)return;e.preventDefault();
+ let t=e.target.closest('[data-file]'),c=e.target.closest('[data-act="open-collection"]'),s=e.target.closest('[data-saved]'),l=e.target.closest('[data-location]'),dv=e.target.closest('[data-device]'),bg=e.target.closest('[data-bg]');
+ if(!t&&!c&&!s&&!l&&!dv&&!bg)return;e.preventDefault();
  const pt={x:e.clientX,y:e.clientY};
- if(t){const f=fileFrom(t);if(!S.selection.has(f.id)){S.selection=new Set([f.id]);S.anchor=f.id;refreshSelectionUI();}openMenu(fileMenu(f),t,pt);}
+ if(t){const f=fileFrom(t);if(!f)return;if(!S.selection.has(f.id)){if(t.dataset.col)openFolder(t.dataset.col);S.selection=new Set([f.id]);S.anchor=f.id;refreshSelectionUI();t=$(`#sx-content [data-file="${CSS.escape(String(f.id))}"]`)||t;}openMenu(fileMenu(f),t,pt);}
+ else if(dv){const d=DEVICES.find(x=>x.name===dv.dataset.device);openMenu([{label:'Show in Finder',run:()=>toast(`In Staply on your Mac, this shows ${d.name} in Finder.`)},...(d.ejectable?[{label:'Eject',run:()=>eject(d.name)}]:[])],dv,pt);}
+ else if(bg)openMenu(folderMenu(),bg,pt);
  else if(c)openMenu([{label:'Remove collection',danger:true,run:()=>{S.collections=S.collections.filter(x=>x.id!==c.dataset.id);render({quiet:true});}}],c,pt);
  else if(s)openMenu([{label:'Remove saved search',run:()=>{S.saved=S.saved.filter(x=>x.id!==s.dataset.saved);render({quiet:true});}}],s,pt);
  else if(l)openMenu([{label:'Show in Finder',run:()=>toast(`In Staply on your Mac, this shows ${l.dataset.location} in Finder.`)},{label:'Remove location',run:()=>{S.locations=S.locations.filter(x=>x!==l.dataset.location);if(S.folder===l.dataset.location)navigate('home');else render({quiet:true});}}],l,pt);
 });
+/* Drag items onto a folder, a location, a device, a path crumb or the open folder to move them in. Hold Option to copy. */
+let dragIds=null;
+const clearDrop=()=>root.querySelectorAll('.drop-on').forEach(x=>x.classList.remove('drop-on'));
+function dropTarget(e){if(!dragIds)return null;const d=e.target.closest('[data-drop]');return d&&!dragIds.includes('dir:'+d.dataset.drop)?d:null;}
+root.addEventListener('dragstart',e=>{
+ const t=e.target.closest&&e.target.closest('[data-file][draggable="true"]');if(!t)return;const f=fileFrom(t);if(!f)return;
+ const items=S.selection.has(f.id)?selectedFiles().filter(canDrag):[f];
+ dragIds=items.map(x=>x.id);stopTourIfRunning();closeMenu();
+ e.dataTransfer.effectAllowed='copyMove';e.dataTransfer.setData('text/plain',items.map(x=>x.name).join('\n'));
+});
+root.addEventListener('dragend',()=>{dragIds=null;clearDrop();});
+root.addEventListener('dragover',e=>{const d=dropTarget(e);clearDrop();if(!d)return;e.preventDefault();e.dataTransfer.dropEffect=e.altKey?'copy':'move';d.classList.add('drop-on');});
+root.addEventListener('drop',e=>{const d=dropTarget(e);clearDrop();if(!d)return;e.preventDefault();const items=dragIds.map(itemById).filter(Boolean);dragIds=null;transfer(items,d.dataset.drop,e.altKey?'copy':undefined);});
 root.addEventListener('change',e=>{if(e.target.matches('[data-act="similar"]')){S.includeSimilar=e.target.checked;}});
 root.addEventListener('input',e=>{if(e.target.matches('.sx-slider')){S.thumb=Number(e.target.value);$('#sx-content .sx-files')?.style.setProperty('--tile',S.thumb+'px');}});
 const searchInput=$('#demo-search');let searchTimer=0,searchStartLoc=null;
 searchInput.addEventListener('input',()=>{
  stopTourIfRunning();
- if(!S.query&&searchInput.value){searchStartLoc=loc();S.source=null;S.collection=null;S.folder=null;}
+ if(!S.query&&searchInput.value){searchStartLoc=loc();S.source=null;S.collection=null;S.folder=null;S.tag=null;}
  S.query=searchInput.value;S.selection.clear();
  if(!S.query&&searchStartLoc){searchStartLoc=null;}
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(S.query&&searchStartLoc){hist.back.push(searchStartLoc);hist.fwd=[];searchStartLoc=null;}render();},160);
@@ -714,21 +1017,29 @@ root.addEventListener('keydown',e=>{
  if(mod&&k==='['){e.preventDefault();goBack();return;}
  if(mod&&k===']'){e.preventDefault();goForward();return;}
  if(mod&&e.key==='ArrowUp'){e.preventDefault();goUp();return;}
- if(mod&&!e.shiftKey&&(k==='1'||k==='2')){e.preventDefault();S.grid=k==='1';render({quiet:true,keepScroll:true});return;}
+ if(mod&&!e.shiftKey&&/^Digit[123]$/.test(e.code)){e.preventDefault();setView(VIEWS[Number(e.code.slice(5))-1][0]);return;}
+ if(mod&&!e.shiftKey&&k==='t'){e.preventDefault();newTab();return;}
+ if(mod&&!e.shiftKey&&k==='w'&&S.tabs.length>1){e.preventDefault();closeTab(S.tab);return;}
+ if(e.ctrlKey&&e.key==='Tab'){e.preventDefault();cycleTab(e.shiftKey?-1:1);return;}
+ if(mod&&e.shiftKey&&k==='n'){e.preventDefault();newFolder();return;}
  if(mod&&e.shiftKey&&k==='h'){e.preventDefault();navigate('home');return;}
  if(mod&&e.shiftKey&&k==='d'){e.preventDefault();navigate('duplicates');return;}
  if(mod&&e.shiftKey&&k==='j'){e.preventDefault();navigate('sources');return;}
  if(mod&&e.shiftKey&&k==='k'){e.preventDefault();navigate('cleanup');return;}
  if(mod&&e.shiftKey&&k==='c'&&!typing){e.preventDefault();copyText(selectedFiles());return;}
  if(mod&&(e.key==='Backspace'||e.key==='Delete')&&!typing){e.preventDefault();proposeTrash(selectedFiles());return;}
+ if(mod&&e.code==='KeyZ'&&!typing){e.preventDefault();e.shiftKey?redo():undo();return;}
+ if(mod&&!e.shiftKey&&!e.altKey&&k==='c'&&!typing&&S.selection.size){e.preventDefault();copyItems(selectedFiles());return;}
+ if(mod&&!e.shiftKey&&e.code==='KeyV'&&!typing){e.preventDefault();pasteItems(e.altKey?'move':'copy');return;}
+ if(mod&&!e.shiftKey&&k==='a'&&!typing){e.preventDefault();S.selection=new Set(visibleFiles().map(f=>f.id));refreshSelectionUI();return;}
  if(typing||e.target.closest('button,[role=menu]')&&!e.target.closest('[data-file]'))return;
  const sel=selectedFiles()[0];
  if(e.key===' '&&sel){e.preventDefault();e.stopPropagation();preview(sel);}
  else if(e.key==='Enter'&&sel){e.preventDefault();e.stopPropagation();open(sel);}
  else if(e.key==='ArrowRight'){e.preventDefault();moveSelection(1);}
  else if(e.key==='ArrowLeft'){e.preventDefault();moveSelection(-1);}
- else if(e.key==='ArrowDown'){e.preventDefault();moveSelection(S.grid?99:1);}
- else if(e.key==='ArrowUp'){e.preventDefault();moveSelection(S.grid?-99:-1);}
+ else if(e.key==='ArrowDown'){e.preventDefault();moveSelection(gridKeys()?99:1);}
+ else if(e.key==='ArrowUp'){e.preventDefault();moveSelection(gridKeys()?-99:-1);}
  else if(e.key==='Escape'&&S.selection.size){S.selection.clear();refreshSelectionUI();}
 });
 
@@ -744,9 +1055,9 @@ const presets=['pdfs from last week over 5 mb','videos in august','screenshots w
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
 const tour=StaplyTour.createTour({
  presets,schedule:(fn,ms)=>setTimeout(fn,ms),cancel:t=>clearTimeout(t),reduced:()=>motionQuery.matches,
- begin(){closeMenu();Object.assign(S,{section:'home',folder:null,collection:null,source:null});S.selection.clear();S.typing=true;searchInput.value='';$('#sx-content .sx-lib-body')?.classList.add('typing');setStatus('Automatic search · typing what you remember');},
+ begin(){closeMenu();Object.assign(S,{section:'home',folder:null,collection:null,source:null,tag:null});S.selection.clear();S.typing=true;searchInput.value='';$('#sx-content .sx-lib-body')?.classList.add('typing');setStatus('Automatic search · typing what you remember');},
  type(q){searchInput.value=q;$('#sx-clear').hidden=false;$('#sx-kbd').hidden=true;},
- finish(q,i){S.typing=false;Object.assign(S,{section:'home',folder:null,collection:null,source:null,query:q});S.selection.clear();S.status=`${visibleFiles().length} matches · automatic search ${i+1} of 4`;S.busy=false;render();},
+ finish(q,i){S.typing=false;Object.assign(S,{section:'home',folder:null,collection:null,source:null,tag:null,query:q});S.selection.clear();S.status=`${visibleFiles().length} matches · automatic search ${i+1} of 4`;S.busy=false;render();},
  onChange(){S.typing=S.typing&&tour?.running;const st=$('#sx-status');if(st&&typeof tour!=='undefined')st.innerHTML=statusHTML();}
 });
 function stopTourIfRunning(){if(tour.running){tour.stop(true);S.typing=false;if(searchInput.value!==S.query){S.query=searchInput.value;render({quiet:true});}else $('#sx-content .sx-lib-body')?.classList.remove('typing');setStatus('Preview workspace · sample files · add your folder to begin');}}
@@ -764,8 +1075,16 @@ function showDemo(){$('#experience').scrollIntoView({behavior:motionQuery.matche
 document.querySelectorAll('[data-demo]').forEach(b=>b.addEventListener('click',()=>{
  const d=b.dataset.demo;
  if(d==='search'){closeAllSheets();tour.play(0);return;}
+ if(d==='finder'){stopTourIfRunning();closeAllSheets();finderDemo();return;}
  stopTourIfRunning();closeAllSheets();navigate(d==='library'?'home':d);
 }));
+/* "Tabs & columns": a second tab with Documents in column view and a tagged file selected. */
+function finderDemo(){
+ if(!tour.paused)tour.stop(true);S.typing=false;
+ if(S.tabs.length<2)newTab();
+ S.view='columns';openFolder('CHAI/Documents');
+ const f=byId(2);if(isLive(f)&&f.folder==='CHAI/Documents'){S.selection=new Set([f.id]);S.anchor=f.id;render({quiet:true});}
+}
 function closeAllSheets(){while(sheets.length)closeSheet();closeMenu();}
 $('#try-search').addEventListener('click',()=>{closeAllSheets();tour.play(0);});
 $('#try-collections').addEventListener('click',()=>{stopTourIfRunning();closeAllSheets();navigate('collections');});
