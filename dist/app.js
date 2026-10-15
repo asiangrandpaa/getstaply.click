@@ -1137,8 +1137,26 @@ updateProgress();
  const ease='cubic-bezier(.2,.9,.2,1)';
  let raf=0,idleTimer=0,closing=false,from=opener;
  const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
- // Warm the video up as soon as someone shows interest in the button.
- const warm=()=>{if(video.preload!=='auto'){video.preload='auto';video.load();}};
+ // The host doesn't serve byte ranges, which Safari needs to play (and every browser needs to seek),
+ // so the video is downloaded whole as soon as someone shows interest, then played from memory.
+ const loading=vm.querySelector('.vm-loading'),ring=vm.querySelector('.vm-ring'),loadText=vm.querySelector('.vm-load-text');
+ const small=matchMedia('(max-width: 900px)').matches||(navigator.connection&&navigator.connection.saveData);
+ const srcUrl=video.dataset[small?'srcSmall':'srcLarge'],srcSize=Number(video.dataset[small?'sizeSmall':'sizeLarge'])||0;
+ let ready=null,progress=0;
+ function warm(){
+  if(ready)return ready;
+  ready=(async()=>{
+   try{
+    const res=await fetch(srcUrl);if(!res.ok||!res.body)throw new Error('HTTP '+res.status);
+    const reader=res.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;progress=srcSize?Math.min(1,got/srcSize):0;showProgress();}
+    video.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+   }catch{video.src=srcUrl;} // fall back to streaming straight from the site
+   await new Promise(r=>{if(video.readyState>=2)r();else{video.addEventListener('loadeddata',r,{once:true});video.addEventListener('error',r,{once:true});video.load();}});
+  })();
+  return ready;
+ }
+ function showProgress(){ring.style.strokeDashoffset=String(125.7*(1-progress));loadText.textContent=progress?'Loading '+Math.round(progress*100)+'%':'Loading';}
  opener.addEventListener('pointerenter',warm);opener.addEventListener('focus',warm);opener.addEventListener('touchstart',warm,{passive:true});
 
  function sync(){
@@ -1158,11 +1176,11 @@ updateProgress();
   }
   wake();
  }
- function open(e){
+ async function open(e){
   if(e){e.preventDefault();from=e.currentTarget;}
   stopTourIfRunning();if(typeof tour!=='undefined')tour.setHidden(true);
   closing=false;document.documentElement.classList.add('vm-lock');
-  vm.showModal();video.currentTime=0;sync();
+  vm.showModal();if(video.readyState>=1)video.currentTime=0;sync();
   if(!reduced()){
    const r=from.getBoundingClientRect(),f=frame.getBoundingClientRect();
    const dx=(r.left+r.width/2)-(f.left+f.width/2),dy=(r.top+r.height/2)-(f.top+f.height/2),s=Math.max(.06,r.height*2.2/f.height);
@@ -1170,7 +1188,11 @@ updateProgress();
    backdrop.animate([{opacity:0},{opacity:1}],{duration:500,easing:'ease-out'});
    closeBtn.animate([{opacity:0,transform:'scale(.6) rotate(-90deg)'},{opacity:1,transform:'none'}],{duration:520,delay:260,easing:ease,fill:'backwards'});
   }
-  cancelAnimationFrame(raf);loop();play();
+  cancelAnimationFrame(raf);loop();
+  if(video.readyState>=2){play();return;}
+  loading.hidden=false;showProgress();
+  await warm();
+  loading.hidden=true;if(vm.open&&!closing)play();
  }
  async function close(){
   if(closing||!vm.open)return;closing=true;
